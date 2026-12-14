@@ -1,58 +1,34 @@
+# HSK 3.0 (Levels 1–4) — Obsidian Graph & Character Hub Explorer
+**คลังคำศัพท์จีน HSK 3.0 ระดับ 1–4 แบบกราฟใยแมงมุม (สไตล์ Obsidian) พร้อมหมวดผสมคำตามรากศัพท์และคำแปลภาษาไทย**
 
-# HSK 3.0 Level 4 — Obsidian Graph & Vault Explorer
+[English](#english) | [ภาษาไทย](#ภาษาไทย)
 
-เว็บแอปพลิเคชันสำหรับสำรวจคำศัพท์ **HSK 3.0 ระดับ 4** ทั้งหมด (พร้อมความหมายภาษาไทย พินอิน ชนิดของคำ) ในรูปแบบ **Interactive Knowledge Graph** สไตล์ Obsidian ที่เชื่อมโยงคำศัพท์เข้าด้วยกันตามตัวอักษรจีนร่วมกัน (Character-based Linking) รวมถึงรองรับการส่งออกไฟล์ Markdown เพื่อนำไปใช้งานต่อในแอป Obsidian ได้ทันที
+---
 
-Interactive Obsidian-style knowledge graph and vocabulary explorer for HSK 3.0 Level 4 (1,000 entries) with Thai translations, character-based linking, and one-click Markdown/.zip vault export.
+## English
 
-## ฟีเจอร์หลัก
+An interactive, Dark Minimal vocabulary explorer and knowledge graph for **HSK 3.0 Levels 1–4 (2,000 entries total)** with Thai translations. Inspired by Obsidian's Graph View, it links Chinese words that share the same characters so learners can visually explore character roots and word families—and export the filtered vocabulary directly as Markdown notes for Obsidian.
 
-- **Interactive Obsidian-Style Graph View:** แสดงความสัมพันธ์ของคำศัพท์แบบกราฟเครือข่าย สามารถลาก ซูม เปิด/ปิดพินอินบนโหนด และสลับดูระหว่าง *กราฟเฉพาะคำ (Local Graph)* กับ *กราฟรวม* ได้
-- **Character Hubs (หมวดผสมคำตามรากศัพท์):** รวบรวมตัวอักษรจีนรากศัพท์ที่นำไปผสมคำได้ (เช่น `爱`, `心`, `发`, `情`) พร้อมแสดงคำผสมทั้งหมดที่เกิดจากตัวอักษรนั้น
-- **Search & Filter:** ค้นหาคำศัพท์ได้ทั้งจากตัวอักษรจีน พินอิน ความหมายภาษาไทย กรองตามประเภทคำ (รากศัพท์ / คำเดี่ยว / คำผสม) และหมวดตัวอักษรพินอิน A–Z
-- **Obsidian Export:**
-  - **รวม `.md`:** ดาวน์โหลดคำศัพท์ทั้งหมดรวมในไฟล์ Markdown ไฟล์เดียว
-  - **โหลด Vault (`.zip`):** ดาวน์โหลดไฟล์ `.md` แยกคำละ 1 ไฟล์ พร้อมลิงก์ `[[อักษรจีน]]` สำหรับแตกไฟล์ลงใน Obsidian Vault เพื่อเปิดดู Graph View ได้ทันที
+### Key Features
+- **Complete HSK 3.0 (Levels 1–4) Coverage (2,000 Entries):**
+  - 🔴 **HSK 1** (Red): 300 entries
+  - 🟡 **HSK 2** (Yellow): 200 entries
+  - 🟠 **HSK 3** (Orange): 500 entries
+  - 🟢 **HSK 4** (Green): 1,000 entries
+- **Multi-Level Mixing & Filtering:** Toggle individual levels (`HSK 1`–`4`) on or off independently, or combine levels (e.g., `HSK 1 + 2` or `HSK 1–4`) to trace how basic characters expand into higher-level compound words.
+- **Stable Interactive Force Graph:**
+  - Links words via shared Chinese characters (`Character-based linking`).
+  - Multiple graph scopes: **Balanced (Stable)**, **Character Hubs Only**, **Local Focus**, and **All**.
+  - **Pinyin Toggle (`Pinyin: ON / OFF`):** Hide Pinyin across the graph, sidebar, hubs, table, and note inspector for active recall practice.
+- **Character Hubs View (`หมวดผสมคำ`):** Groups every root character with all compound words formed from it, tagged with color-coded `HSK 1`–`4` badges.
+- **Clean 4-Field Note Structure:** Every entry displays **Chinese Characters (ตัวอักษรจีน)**, **Pinyin (พินอิน)**, **Part of Speech (ชนิดของคำ)**, and **Thai Definition (ความหมายภาษาไทย)**.
+- **One-Click Obsidian Export:**
+  - **Combined `.md`:** Download all currently selected HSK levels as a single Markdown file.
+  - **Separate `.zip` Vault:** Export individual `.md` files per vocabulary item with `[[Character]]` wikilinks ready to drop into an Obsidian vault.
 
-## โครงสร้างไฟล์
-
+### Project Structure
 ```text
 .
-├── index.html      # ไฟล์เว็บแอปหลัก (รวม HTML, Tailwind CSS, D3.js, JSZip และฐานข้อมูลคำศัพท์)
-├── README.md       # เอกสารแนะนำการใช้งานโปรเจกต์
-└── .gitignore      # รายการไฟล์ที่ยกเว้นการติดตามบน Git
-```
-
-## วิธีใช้งานและ Deploy
-
-### 1. รันบนเครื่อง (Local)
-ไม่จำเป็นต้องติดตั้ง Node.js หรือ Build Tool ใดๆ สามารถดับเบิลคลิกเปิดไฟล์ `index.html` บนเบราว์เซอร์ได้ทันที หรือรันผ่าน Local Server:
-
-```bash
-# ตัวอย่างการใช้ Python HTTP Server
-python3 -m http.server 8000
-```
-จากนั้นเปิดเบราว์เซอร์ไปที่ `http://localhost:8000`
-
-### 2. การนำขึ้น GitHub และเปิดใช้งาน GitHub Pages
-
-```bash
-git init
-git add .
-git commit -m "Initial commit: HSK4 Obsidian Graph & Vault Explorer"
-git branch -M main
-git remote add origin <URL_ของ_Repository_ของคุณ>
-git push -u origin main
-```
-
-หากต้องการเปิดให้ใช้งานออนไลน์ฟรีผ่าน **GitHub Pages**:
-1. ไปที่แท็บ **Settings** ของ Repository บน GitHub
-2. เลือกเมนู **Pages** ด้านซ้าย
-3. ตรงหัวข้อ **Build and deployment > Branch** เลือก `main` และโฟลเดอร์ `/ (root)` แล้วกด **Save**
-
-## เทคโนโลยีที่ใช้
-
-- **HTML5 & Vanilla JavaScript**
-- **Tailwind CSS** (CDN) — สำหรับตกแต่ง UI สไตล์ Dark Minimal
-- **D3.js (v7)** — สำหรับจำลองกราฟเครือข่าย Force-Directed Graph
-- **JSZip** — สำหรับสร้างและบีบอัดไฟล์ `.md` เป็น `.zip` ฝั่ง Client
+├── index.html      # Complete standalone web application (HTML + Tailwind + D3.js + JSZip)
+├── README.md       # Bilingual documentation (English / Thai)
+└── .gitignore      # Standard Git ignore rules
