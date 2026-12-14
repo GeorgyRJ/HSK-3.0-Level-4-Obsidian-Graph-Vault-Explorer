@@ -27,8 +27,44 @@ An interactive, Dark Minimal vocabulary explorer and knowledge graph for **HSK 3
   - **Separate `.zip` Vault:** Export individual `.md` files per vocabulary item with `[[Character]]` wikilinks ready to drop into an Obsidian vault.
 
 ### Project Structure
-```text
-.
-├── index.html      # Complete standalone web application (HTML + Tailwind + D3.js + JSZip)
-├── README.md       # Bilingual documentation (English / Thai)
-└── .gitignore      # Standard Git ignore rules
+- `index.html` — Complete standalone web application (HTML + Tailwind + D3.js + JSZip)
+- `README.md` — Bilingual documentation (English / Thai)
+- `.gitignore` — Standard Git ignore rules
+
+### How to Use
+1. **Run Locally:** Open `index.html` directly in any modern web browser (no build step or server required).
+2. **Deploy via GitHub Pages:** Upload `index.html`, `README.md`, and `.gitignore` to a GitHub repository, then go to **Settings → Pages** and select the `main` branch.
+3. **Import into Obsidian:** Click **แยก .zip** in the top-right corner, extract the downloaded folder, and open it as a vault (or copy the folder into an existing Obsidian vault).
+
+---
+
+## ภาษาไทย
+
+เว็บแอปพลิเคชันสำรวจคำศัพท์จีน **HSK 3.0 ระดับ 1–4 (รวมทั้งหมด 2,000 รายการ)** พร้อมคำแปลภาษาไทย ออกแบบในสไตล์ **Dark Minimal** โดยได้แรงบันดาลใจจาก **Graph View ของ Obsidian** ช่วยเชื่อมโยงคำศัพท์ที่ใช้อักษรจีนร่วมกันให้เห็นภาพการแตกคำจากรากศัพท์อย่างเป็นระบบ และสามารถส่งออกเป็นไฟล์ Markdown (`.md` / `.zip`) เพื่อนำไปใช้งานต่อใน Obsidian ได้ทันที
+
+### ฟีเจอร์หลัก
+- **รวมคำศัพท์ HSK 3.0 ระดับ 1–4 ครบทั้ง 2,000 รายการ:**
+  - 🔴 **HSK 1** (สีแดง): 300 รายการ
+  - 🟡 **HSK 2** (สีเหลือง): 200 รายการ
+  - 🟠 **HSK 3** (สีส้ม): 500 รายการ
+  - 🟢 **HSK 4** (สีเขียว): 1,000 รายการ
+- **เปิด–ปิดผสมระดับชั้นได้อิสระ:** เลือกเปิดดูทีละระดับ (`HSK 1`–`4`) หรือเปิดผสมข้ามระดับ (เช่น `HSK 1 + 2` หรือเปิดพร้อมกัน `HSK 1–4`) เพื่อดูพัฒนาการของคำศัพท์จากพื้นฐานไปสู่ระดับสูง
+- **กราฟเครือข่ายแบบเสถียร (Stable Force Graph):**
+  - โยงเส้นเชื่อมคำศัพท์อัตโนมัติตามอักษรจีนที่ใช้ร่วมกัน (`Character-based`)
+  - ปรับขอบเขตการแสดงผลได้ 4 โหมด: **สมดุล (เสถียร)**, **เฉพาะรากศัพท์**, **รอบคำที่เลือก**, และ **ทั้งหมด**
+  - **ปุ่มปิด–เปิดพินอิน (`พินอิน: เปิด / ปิด`):** ซ่อนพินอินทั้งในวงกลมกราฟ รายการด้านซ้าย หมวดผสมคำ ตาราง และหน้าบันทึก (พร้อมปุ่มกดเฉลย) เพื่อใช้ฝึกจำตัวอักษรจีน
+- **หน้าหมวดผสมคำตามรากศัพท์ (`Character Hubs`):** รวมตัวอักษรรากศัพท์ทุกตัวพร้อมรายการคำผสมทั้งหมด แยกสีป้ายระดับ `HSK 1`–`4` กำกับชัดเจนในแต่ละคำ
+- **โครงสร้างโน้ต 4 หัวข้อกระชับชัดเจน:** แสดงเฉพาะ **ตัวอักษรจีน**, **พินอิน**, **ชนิดของคำ**, และ **ความหมายภาษาไทย**
+- **ส่งออกไฟล์สำหรับ Obsidian ได้ในคลิกเดียว:**
+  - **รวม `.md`:** ดาวน์โหลดคำศัพท์ตามระดับที่เลือกไว้รวมเป็นไฟล์ Markdown เดียว
+  - **แยก `.zip`:** ดาวน์โหลดไฟล์ `.md` แยกคำละ 1 ไฟล์ พร้อมลิงก์เชื่อมโยง `[[อักษรจีน]]` สำหรับนำไปเปิดใน Obsidian Graph View ได้ทันที
+
+### โครงสร้างไฟล์ในโปรเจกต์
+- `index.html` — ไฟล์เว็บแอปหลัก (รวมโค้ด HTML, Tailwind CSS, D3.js และ JSZip ไว้ในไฟล์เดียว)
+- `README.md` — คู่มือโปรเจกต์สองภาษา (อังกฤษ / ไทย)
+- `.gitignore` — ไฟล์ตั้งค่าการละเว้นไฟล์ของ Git
+
+### วิธีใช้งานและนำขึ้น GitHub
+1. **เปิดใช้งานบนเครื่อง:** ดับเบิลคลิกเปิดไฟล์ `index.html` บนเบราว์เซอร์ได้ทันทีโดยไม่ต้องติดตั้งโปรแกรมเสริม
+2. **อัปโหลดขึ้น GitHub Pages:** อัปโหลดไฟล์ `index.html`, `README.md` และ `.gitignore` ขึ้น Repository บน GitHub จากนั้นไปที่ **Settings → Pages** เลือก Branch `main` แล้วกด Save เพื่อเปิดใช้งานเป็นหน้าเว็บออนไลน์
+3. **นำเข้าสู่ Obsidian:** กดปุ่ม **แยก .zip** มุมขวาบนของเว็บ แตกไฟล์ที่ดาวน์โหลดมา แล้วนำไปวางในโฟลเดอร์ Vault ของ Obsidian ได้เลย
