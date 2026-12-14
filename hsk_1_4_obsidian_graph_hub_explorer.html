@@ -1,0 +1,3490 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSK 1–4 Obsidian Graph & Hub Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #0b0b0e;
+      --bg-panel: #111115;
+      --bg-elevated: #17171c;
+      --border-hairline: rgba(255, 255, 255, 0.07);
+      --hsk1: #f87171;
+      --hsk2: #facc15;
+      --hsk3: #fb923c;
+      --hsk4: #4ade80;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', 'Noto Sans Thai', 'Noto Sans SC', sans-serif;
+    }
+    body {
+      background-color: var(--bg-canvas);
+      color: #e4e4e7;
+      margin: 0;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .hanzi {
+      font-family: 'Noto Sans SC', sans-serif;
+    }
+    /* Subtle dot grid for canvas */
+    .canvas-dots {
+      background-color: #0b0b0e;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    /* Minimal Scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+    /* Graph styling */
+    #graph-container svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #graph-container svg:active {
+      cursor: grabbing;
+    }
+    .node-label {
+      pointer-events: none;
+      user-select: none;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+    }
+    .wiki-link {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .wiki-link:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0b0b0e] text-zinc-200 selection:bg-violet-500/30">
+
+  <!-- Sleek Minimal Top Header -->
+  <header class="border-b border-white/[0.07] bg-[#111115]/90 backdrop-blur-md px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+    <!-- Brand -->
+    <div class="flex items-center gap-3">
+      <div class="w-7 h-7 rounded-lg bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-zinc-200">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="3"></circle>
+          <circle cx="19" cy="5" r="2"></circle>
+          <circle cx="5" cy="19" r="2"></circle>
+          <circle cx="19" cy="19" r="2"></circle>
+          <line x1="14.1" y1="9.9" x2="17.6" y2="6.4"></line>
+          <line x1="6.4" y1="17.6" x2="9.9" y2="14.1"></line>
+          <line x1="14.1" y1="14.1" x2="17.6" y2="17.6"></line>
+        </svg>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <h1 class="font-semibold text-sm tracking-tight text-zinc-100">HSK 1–4 Vault</h1>
+        <span id="active-count-badge" class="text-[11px] font-mono text-zinc-500">0 คำ</span>
+      </div>
+    </div>
+
+    <!-- HSK Level Multi-Select Toggle Bar -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button id="lvl-btn-1" onclick="toggleHskLevel(1)" class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#f87171]"></span>
+        <span>HSK 1</span>
+      </button>
+      <button id="lvl-btn-2" onclick="toggleHskLevel(2)" class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#facc15]"></span>
+        <span>HSK 2</span>
+      </button>
+      <button id="lvl-btn-3" onclick="toggleHskLevel(3)" class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#fb923c]"></span>
+        <span>HSK 3</span>
+      </button>
+      <button id="lvl-btn-4" onclick="toggleHskLevel(4)" class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#4ade80]"></span>
+        <span>HSK 4</span>
+      </button>
+      <div class="w-px h-3.5 bg-white/[0.08] mx-0.5"></div>
+      <button id="lvl-btn-all" onclick="selectAllLevels()" class="px-2.5 py-1 rounded-full text-[11px] font-medium text-zinc-400 hover:text-white bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.07] transition">
+        ทั้งหมด
+      </button>
+    </div>
+
+    <!-- View Mode Switcher + Global Pinyin Toggle + Obsidian Export -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <div class="flex items-center bg-white/[0.03] p-0.5 rounded-xl border border-white/[0.07]">
+        <button id="btn-mode-graph" onclick="switchView('graph')" class="px-3 py-1 rounded-lg text-xs font-medium transition bg-white/[0.1] text-white">
+          Graph
+        </button>
+        <button id="btn-mode-hubs" onclick="switchView('hubs')" class="px-3 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">
+          หมวดผสมคำ
+        </button>
+        <button id="btn-mode-list" onclick="switchView('list')" class="px-3 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">
+          ตารางรวม
+        </button>
+      </div>
+
+      <button id="btn-top-pinyin" onclick="toggleGlobalPinyin()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/[0.1] hover:bg-white/[0.16] text-zinc-100 border border-white/[0.1] transition" title="เปิดหรือปิดการแสดงพินอินทั้งหน้าเว็บ">
+        พินอิน: เปิด
+      </button>
+
+      <button onclick="downloadCombinedMD()" class="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-transparent hover:bg-white/[0.05] text-zinc-400 hover:text-zinc-200 border border-white/[0.08] transition" title="ดาวน์โหลดไฟล์รวม .md">
+        รวม .md
+      </button>
+      <button id="btn-zip" onclick="downloadZipVault()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-100 hover:bg-white text-zinc-900 transition" title="ดาวน์โหลดแยกไฟล์ .md สำหรับ Obsidian">
+        แยก .zip
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-[#17171c] border border-white/[0.12] text-zinc-100 px-4 py-2.5 rounded-xl shadow-2xl text-xs flex items-center gap-2">
+    <span class="w-1.5 h-1.5 rounded-full bg-violet-400"></span>
+    <span id="toast-msg">เรียบร้อย</span>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- Left Sidebar -->
+    <aside class="w-full lg:w-72 border-b lg:border-b-0 lg:border-r border-white/[0.07] bg-[#111115] flex flex-col shrink-0">
+      <div class="p-3.5 border-b border-white/[0.06] space-y-2.5">
+        <!-- Search -->
+        <div class="relative">
+          <input id="search-input" type="text" placeholder="ค้นหาจีน, พินอิน, ความหมายไทย..." class="w-full bg-white/[0.03] border border-white/[0.08] focus:border-white/[0.25] rounded-xl pl-8 pr-7 py-2 text-xs text-zinc-100 placeholder-zinc-500 outline-none transition" />
+          <svg class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+          </svg>
+          <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-2.5 top-2 text-zinc-500 hover:text-zinc-200 text-xs">✕</button>
+        </div>
+
+        <!-- Category Pills -->
+        <div class="grid grid-cols-4 gap-1 bg-white/[0.02] p-0.5 rounded-lg border border-white/[0.06] text-[11px]">
+          <button id="pill-all" onclick="setSidebarCategory('ALL')" class="py-1 rounded-md font-medium bg-white/[0.1] text-white transition">ทั้งหมด</button>
+          <button id="pill-hubs" onclick="setSidebarCategory('HUBS')" class="py-1 rounded-md font-medium text-zinc-500 hover:text-zinc-200 transition">รากศัพท์</button>
+          <button id="pill-single" onclick="setSidebarCategory('SINGLE')" class="py-1 rounded-md font-medium text-zinc-500 hover:text-zinc-200 transition">คำเดี่ยว</button>
+          <button id="pill-compound" onclick="setSidebarCategory('COMPOUND')" class="py-1 rounded-md font-medium text-zinc-500 hover:text-zinc-200 transition">คำผสม</button>
+        </div>
+      </div>
+
+      <!-- Sidebar List Header -->
+      <div class="flex items-center justify-between px-3.5 py-2 border-b border-white/[0.05] text-[11px] text-zinc-500">
+        <span id="sidebar-count">0 รายการ</span>
+        <span>คำผสม</span>
+      </div>
+
+      <div id="word-list-sidebar" class="overflow-y-auto max-h-48 lg:max-h-[calc(100vh-146px)] divide-y divide-white/[0.04]">
+        <!-- Populated dynamically -->
+      </div>
+    </aside>
+
+    <!-- Center Workspace -->
+    <section class="flex-1 flex flex-col relative min-h-[440px] lg:min-h-[calc(100vh-52px)] canvas-dots">
+
+      <!-- VIEW 1: Interactive Knowledge Graph -->
+      <div id="view-graph" class="flex-1 flex flex-col relative w-full h-full">
+        <!-- Top-Left Minimal Legend & Graph Scope Selector -->
+        <div class="absolute top-3.5 left-3.5 right-3.5 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div class="bg-[#111115]/85 backdrop-blur-md border border-white/[0.08] rounded-full px-3.5 py-1.5 text-[11px] text-zinc-400 flex items-center gap-3 pointer-events-auto">
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#f87171]"></span>1</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#facc15]"></span>2</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#fb923c]"></span>3</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#4ade80]"></span>4</span>
+            <span id="graph-stats" class="text-zinc-500 border-l border-white/[0.08] pl-2.5 font-mono">0 โหนด</span>
+          </div>
+
+          <!-- Graph Scope Pills -->
+          <div class="bg-[#111115]/85 backdrop-blur-md border border-white/[0.08] rounded-full p-0.5 flex items-center gap-0.5 pointer-events-auto text-[11px]">
+            <button id="scope-smart" onclick="setGraphScope('SMART')" class="px-2.5 py-1 rounded-full font-medium bg-white/[0.12] text-white transition" title="แสดงรากศัพท์หลักและคำผสมยอดนิยมให้กราฟเสถียร">
+              สมดุล (เสถียร)
+            </button>
+            <button id="scope-hubs" onclick="setGraphScope('HUBS_ONLY')" class="px-2.5 py-1 rounded-full font-medium text-zinc-400 hover:text-zinc-200 transition" title="แสดงเฉพาะอักษรรากศัพท์และเส้นเชื่อมโยง">
+              เฉพาะรากศัพท์
+            </button>
+            <button id="scope-local" onclick="setGraphScope('LOCAL')" class="px-2.5 py-1 rounded-full font-medium text-zinc-400 hover:text-zinc-200 transition" title="ซูมดูเฉพาะเครือข่ายของคำที่กำลังเลือก">
+              รอบคำที่เลือก
+            </button>
+            <button id="scope-all" onclick="setGraphScope('ALL')" class="px-2.5 py-1 rounded-full font-medium text-zinc-400 hover:text-zinc-200 transition" title="แสดงทั้งหมดในระดับ HSK ที่เปิดอยู่">
+              ทั้งหมด
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom-Left Floating Controls -->
+        <div class="absolute bottom-4 left-4 z-20 flex items-center gap-1 bg-[#111115]/90 backdrop-blur-md border border-white/[0.08] p-1 rounded-full shadow-lg">
+          <button onclick="zoomGraph(1.3)" class="w-7 h-7 flex items-center justify-center hover:bg-white/[0.08] rounded-full text-zinc-400 hover:text-white text-xs transition" title="ซูมเข้า">+</button>
+          <button onclick="zoomGraph(0.75)" class="w-7 h-7 flex items-center justify-center hover:bg-white/[0.08] rounded-full text-zinc-400 hover:text-white text-xs transition" title="ซูมออก">−</button>
+          <button onclick="reheatGraph()" class="px-2.5 py-1 hover:bg-white/[0.08] rounded-full text-zinc-400 hover:text-white text-[11px] transition" title="จัดระเบียบโหนดใหม่">จัดระเบียบใหม่</button>
+          <button onclick="resetZoom()" class="px-2.5 py-1 hover:bg-white/[0.08] rounded-full text-zinc-400 hover:text-white text-[11px] transition">รีเซ็ตมุมมอง</button>
+          <div class="w-px h-3.5 bg-white/[0.08] mx-0.5"></div>
+          <button id="btn-toggle-pinyin" onclick="toggleGlobalPinyin()" class="px-2.5 py-1 rounded-full text-[11px] text-zinc-100 bg-white/[0.1] hover:bg-white/[0.16] transition">
+            พินอิน: เปิด
+          </button>
+        </div>
+
+        <!-- D3 SVG Graph Canvas -->
+        <div id="graph-container" class="w-full h-full min-h-[440px] flex-1"></div>
+      </div>
+
+      <!-- VIEW 2: Character-to-Word Hubs Explorer (หมวดผสมคำแยกป้ายระดับ HSK 1-4) -->
+      <div id="view-hubs" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 bg-[#0b0b0e]">
+        <div class="max-w-5xl mx-auto space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.07]">
+            <div>
+              <h2 class="text-base font-semibold text-zinc-100">หมวดผสมคำตามตัวอักษร (รากศัพท์)</h2>
+              <p id="hubs-count-label" class="text-xs text-zinc-500 mt-0.5">แสดงป้ายระดับ HSK 1–4 ในแต่ละคำผสม</p>
+            </div>
+            <select id="hub-sort" onchange="renderHubsView()" class="bg-[#111115] border border-white/[0.08] rounded-xl px-3 py-1.5 text-xs text-zinc-300 outline-none">
+              <option value="COUNT_DESC" selected class="bg-[#17171c]">จำนวนคำผสม (มาก → น้อย)</option>
+              <option value="PINYIN_ASC" class="bg-[#17171c]">พินอิน (A → Z)</option>
+            </select>
+          </div>
+
+          <div id="hubs-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 3: Combined Table View -->
+      <div id="view-list" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 bg-[#0b0b0e]">
+        <div class="max-w-5xl mx-auto">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold text-zinc-200">รายการคำศัพท์ที่เปิดใช้งาน</h2>
+            <span id="table-count-label" class="text-xs font-mono text-zinc-500">0 คำ</span>
+          </div>
+          <div class="overflow-x-auto rounded-2xl border border-white/[0.07] bg-[#111115]">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-white/[0.07] text-zinc-400 text-[11px]">
+                  <th class="py-3 px-4 font-medium">ระดับ</th>
+                  <th class="py-3 px-4 font-medium">อักษรจีน</th>
+                  <th id="th-pinyin" class="py-3 px-4 font-medium">พินอิน</th>
+                  <th class="py-3 px-4 font-medium">ชนิดของคำ</th>
+                  <th class="py-3 px-4 font-medium">ความหมายภาษาไทย</th>
+                  <th class="py-3 px-4 font-medium">รากศัพท์</th>
+                </tr>
+              </thead>
+              <tbody id="full-table-body" class="divide-y divide-white/[0.04]">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Inspector Panel: Minimal Obsidian Note (Strictly 4 Fields) -->
+    <aside class="w-full lg:w-96 border-t lg:border-t-0 lg:border-l border-white/[0.07] bg-[#111115] flex flex-col shrink-0">
+      <div class="px-5 py-3 border-b border-white/[0.06] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="note-filename" class="font-mono text-xs text-zinc-400">爱.md</span>
+          <div id="note-level-badges" class="flex items-center gap-1"></div>
+        </div>
+        <button onclick="copySingleMarkdown()" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] text-zinc-300 border border-white/[0.07] transition">
+          คัดลอก .md
+        </button>
+      </div>
+
+      <div id="note-content" class="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1">
+        <!-- Minimal Header -->
+        <div class="flex items-baseline justify-between">
+          <h2 id="note-hanzi" class="hanzi text-5xl font-semibold text-white tracking-tight">爱</h2>
+          <span id="note-meta" class="text-[11px] font-mono text-zinc-500">รากศัพท์</span>
+        </div>
+
+        <!-- Strictly the 4 Requested Fields -->
+        <div class="rounded-2xl bg-white/[0.02] border border-white/[0.07] divide-y divide-white/[0.05]">
+          <div class="px-4 py-3 flex items-center justify-between gap-4">
+            <span class="text-xs text-zinc-500">ตัวอักษรจีน</span>
+            <span id="field-hanzi" class="hanzi text-base font-medium text-zinc-100">爱</span>
+          </div>
+          <div class="px-4 py-3 flex items-center justify-between gap-4">
+            <span class="text-xs text-zinc-500">พินอิน</span>
+            <div class="flex items-center gap-2">
+              <span id="field-pinyin" class="text-sm font-medium text-zinc-100">ài</span>
+              <button id="btn-peek-pinyin" onclick="peekNotePinyin()" class="hidden text-[10px] px-2 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 border border-white/[0.08] transition">
+                เฉลย
+              </button>
+            </div>
+          </div>
+          <div class="px-4 py-3 flex items-center justify-between gap-4">
+            <span class="text-xs text-zinc-500">ชนิดของคำ</span>
+            <span id="field-pos" class="text-xs text-zinc-300 text-right">คำกริยา (v.)</span>
+          </div>
+          <div class="px-4 py-3 flex flex-col gap-1">
+            <span class="text-xs text-zinc-500">ความหมายภาษาไทย</span>
+            <span id="field-thai" class="text-sm font-medium text-zinc-100 leading-relaxed">รัก</span>
+          </div>
+        </div>
+
+        <!-- Character-Based Connections -->
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-medium text-zinc-400">เครือข่ายอักษรจีน</h3>
+            <span id="link-count-badge" class="text-[11px] font-mono text-zinc-500">0 คำ</span>
+          </div>
+
+          <!-- Component Characters -->
+          <div class="space-y-1.5">
+            <p class="text-[11px] text-zinc-500">อักษรประกอบ</p>
+            <div id="component-links" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Compound / Related Words with HSK Badges -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <p id="related-links-title" class="text-[11px] text-zinc-500">คำผสมที่เกี่ยวข้อง</p>
+              <button onclick="focusLocalGraphForCurrent()" class="text-[11px] text-zinc-300 hover:text-white transition">
+                ซูมดูกราฟนี้ →
+              </button>
+            </div>
+            <div id="related-links" class="flex flex-col gap-1.5 max-h-60 overflow-y-auto pr-0.5"></div>
+          </div>
+        </div>
+
+        <!-- Raw Markdown Preview -->
+        <div class="pt-3 border-t border-white/[0.06]">
+          <details>
+            <summary class="text-[11px] text-zinc-500 hover:text-zinc-300 cursor-pointer select-none">ดูโค้ด Markdown</summary>
+            <pre id="raw-md-preview" class="mt-2.5 p-3.5 rounded-xl bg-black/40 border border-white/[0.06] text-[11px] font-mono text-zinc-400 overflow-x-auto whitespace-pre-wrap"></pre>
+          </details>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // COMPLETE HSK 3.0 LEVELS 1, 2, 3, AND 4 VOCABULARY DATASET (2,000 ENTRIES)
+    // Format: [Level (1-4), Hanzi, Pinyin, Thai POS, Thai Meaning]
+    // =========================================================================
+    const RAW_VOCAB = [
+      // ==================== HSK 3.0 LEVEL 1 (300 ENTRIES) ====================
+      [1,"爱","ài","คำกริยา (v.)","รัก"],
+      [1,"八","bā","คำบอกจำนวน (num.)","แปด (8)"],
+      [1,"爸爸","bà ba","คำนาม (n.)","พ่อ, คุณพ่อ"],
+      [1,"吧","ba","คำช่วย (part.)","เถอะ, สิ, นะ (ใช้ท้ายประโยคเชิงชักชวนหรือคาดคะเน)"],
+      [1,"白天","bái tiān","คำนาม (n.)","ตอนกลางวัน, เวลากลางวัน"],
+      [1,"百","bǎi","คำบอกจำนวน (num.)","ร้อย (100)"],
+      [1,"半","bàn","คำวิเศษณ์/บอกจำนวน (adv./num.)","ครึ่ง, ครึ่งหนึ่ง"],
+      [1,"包子","bāo zi","คำนาม (n.)","ซาลาเปา"],
+      [1,"杯子","bēi zi","คำนาม (n.)","แก้วน้ำ, ถ้วย"],
+      [1,"本","běn","คำลักษณนาม (mw.)","เล่ม (ลักษณนามของหนังสือ/สมุด)"],
+      [1,"边","biān","คำนาม/เสริมท้าย (n./suf.)","ข้าง, ริม, ด้าน"],
+      [1,"病","bìng","คำนาม/กริยา (n./v.)","โรค, ป่วย"],
+      [1,"不","bù","คำวิเศษณ์ (adv.)","ไม่"],
+      [1,"不客气","bú kè qi","วลี (phr.)","ไม่เป็นไร, ด้วยความยินดี"],
+      [1,"不要","bú yào","คำวิเศษณ์ (adv.)","อย่า, ไม่เอา"],
+      [1,"菜","cài","คำนาม (n.)","ผัก, กับข้าว, อาหาร"],
+      [1,"茶","chá","คำนาม (n.)","ชา, น้ำชา"],
+      [1,"唱","chàng","คำกริยา (v.)","ร้อง (เพลง)"],
+      [1,"超市","chāo shì","คำนาม (n.)","ซูเปอร์มาร์เก็ต"],
+      [1,"车","chē","คำนาม (n.)","รถ, ยานพาหนะ"],
+      [1,"吃","chī","คำกริยา (v.)","กิน, รับประทาน"],
+      [1,"出租车","chū zū chē","คำนาม (n.)","รถแท็กซี่"],
+      [1,"穿","chuān","คำกริยา (v.)","สวมใส่ (เสื้อผ้า/รองเท้า)"],
+      [1,"打电话","dǎ diàn huà","วลี (phr.)","โทรศัพท์, โทรหา"],
+      [1,"大","dà","คำคุณศัพท์ (adj.)","ใหญ่, โต"],
+      [1,"大家","dà jiā","คำสรรพนาม (pron.)","ทุกคน"],
+      [1,"大学","dà xué","คำนาม (n.)","มหาวิทยาลัย"],
+      [1,"大学生","dà xué shēng","คำนาม (n.)","นักศึกษามหาวิทยาลัย"],
+      [1,"到","dào","คำกริยา (v.)","ถึง, มาถึง, ไปถึง"],
+      [1,"的","de","คำช่วย (part.)","ของ, ที่ (คำช่วยแสดงความเป็นเจ้าของหรือขยายคำนาม)"],
+      [1,"第","dì","คำอุปสรรค (pref.)","ที่... (คำนำหน้าบอกลำดับที่)"],
+      [1,"弟弟","dì di","คำนาม (n.)","น้องชาย"],
+      [1,"点","diǎn","คำนาม/ลักษณนาม (n./mw.)","โมง (เวลา), จุด, หน่วย"],
+      [1,"店","diàn","คำนาม (n.)","ร้านค้า"],
+      [1,"电话","diàn huà","คำนาม (n.)","โทรศัพท์"],
+      [1,"电脑","diàn nǎo","คำนาม (n.)","คอมพิวเตอร์"],
+      [1,"电视","diàn shì","คำนาม (n.)","โทรทัศน์, ทีวี"],
+      [1,"电影","diàn yǐng","คำนาม (n.)","ภาพยนตร์, หนัง"],
+      [1,"电影院","diàn yǐng yuàn","คำนาม (n.)","โรงภาพยนตร์, โรงหนัง"],
+      [1,"东西","dōng xi","คำนาม (n.)","สิ่งของ, ของ"],
+      [1,"都","dōu","คำวิเศษณ์ (adv.)","ล้วน, ทั้งหมด"],
+      [1,"读","dú","คำกริยา (v.)","อ่าน, อ่านออกเสียง"],
+      [1,"读书","dú shū","คำกริยา (v.)","อ่านหนังสือ, เรียนหนังสือ"],
+      [1,"对","duì","คำกริยา/คุณศัพท์/ลักษณนาม (v./adj./mw.)","ถูกต้อง; ต่อ, กับ; คู่"],
+      [1,"对不起","duì bu qi","คำกริยา (v.)","ขอโทษ"],
+      [1,"多","duō","คำกริยา/คุณศัพท์/วิเศษณ์ (v./adj./adv.)","มาก, เยอะ, เท่าไร"],
+      [1,"多少","duō shao","คำสรรพนาม (pron.)","เท่าไร, มากน้อยเพียงใด"],
+      [1,"儿子","ér zi","คำนาม (n.)","ลูกชาย"],
+      [1,"二","èr","คำบอกจำนวน (num.)","สอง (2)"],
+      [1,"饭","fàn","คำนาม (n.)","ข้าว, อาหาร"],
+      [1,"饭店","fàn diàn","คำนาม (n.)","ร้านอาหาร, โรงแรม"],
+      [1,"房间","fáng jiān","คำนาม (n.)","ห้อง"],
+      [1,"非常","fēi cháng","คำวิเศษณ์ (adv.)","อย่างยิ่ง, มาก"],
+      [1,"飞机","fēi jī","คำนาม (n.)","เครื่องบิน"],
+      [1,"分","fēn","คำนาม/กริยา/ลักษณนาม (n./v./mw.)","นาที, คะแนน, แบ่ง"],
+      [1,"分钟","fēn zhōng","คำลักษณนาม (mw.)","นาที (ช่วงเวลา)"],
+      [1,"高兴","gāo xìng","คำคุณศัพท์ (adj.)","ดีใจ, ยินดี"],
+      [1,"歌","gē","คำนาม (n.)","เพลง"],
+      [1,"哥哥","gē ge","คำนาม (n.)","พี่ชาย"],
+      [1,"个","gè","คำลักษณนาม (mw.)","อัน, คน, ชิ้น (ลักษณนามทั่วไป)"],
+      [1,"给","gěi","คำกริยา/บุพบท (v./prep.)","ให้, แก่"],
+      [1,"公司","gōng sī","คำนาม (n.)","บริษัท"],
+      [1,"工作","gōng zuò","คำนาม/กริยา (n./v.)","งาน, ทำงาน"],
+      [1,"狗","gǒu","คำนาม (n.)","สุนัข, หมา"],
+      [1,"贵","guì","คำคุณศัพท์ (adj.)","แพง, มีค่า"],
+      [1,"国","guó","คำนาม (n.)","ประเทศ"],
+      [1,"还","hái / huán","คำวิเศษณ์/กริยา (adv./v.)","ยัง, อีกทั้ง; คืน"],
+      [1,"孩子","hái zi","คำนาม (n.)","เด็ก, ลูก"],
+      [1,"汉语","Hàn yǔ","คำนาม (n.)","ภาษาจีนกลาง"],
+      [1,"汉字","Hàn zì","คำนาม (n.)","ตัวอักษรจีน"],
+      [1,"好","hǎo / hào","คำกริยา/คุณศัพท์/วิเศษณ์ (v./adj./adv.)","ดี, สบายดี; ชอบ"],
+      [1,"好吃","hǎo chī","คำคุณศัพท์ (adj.)","อร่อย"],
+      [1,"好看","hǎo kàn","คำคุณศัพท์ (adj.)","น่าดู, สวย, หล่อ"],
+      [1,"好听","hǎo tīng","คำคุณศัพท์ (adj.)","ไพเราะ, น่าฟัง"],
+      [1,"好玩儿","hǎo wánr","คำคุณศัพท์ (adj.)","สนุก, น่าเล่น"],
+      [1,"号","hào","คำนาม/ลักษณนาม (n./mw.)","วันที่, หมายเลข, เบอร์"],
+      [1,"喝","hē","คำกริยา (v.)","ดื่ม"],
+      [1,"和","hé","คำบุพบท/สันธาน (prep./conj.)","และ, กับ"],
+      [1,"很","hěn","คำวิเศษณ์ (adv.)","มาก"],
+      [1,"后","hòu","คำนาม (n.)","หลัง, ข้างหลัง, ภายหลัง"],
+      [1,"回","huí","คำกริยา/ลักษณนาม (v./mw.)","กลับ; ครั้ง, รอบ"],
+      [1,"会","huì","คำกริยา (v.)","สามารถ (ทักษะที่เรียนรู้), จะ; การประชุม"],
+      [1,"火车","huǒ chē","คำนาม (n.)","รถไฟ"],
+      [1,"鸡蛋","jī dàn","คำนาม (n.)","ไข่ไก่"],
+      [1,"几","jǐ","คำสรรพนาม/บอกจำนวน (pron./num.)","กี่, ไม่กี่"],
+      [1,"家","jiā","คำนาม/ลักษณนาม (n./mw.)","บ้าน, ครอบครัว; แห่ง (ร้าน/บริษัท)"],
+      [1,"家人","jiā rén","คำนาม (n.)","คนในครอบครัว, สมาชิกในบ้าน"],
+      [1,"见","jiàn","คำกริยา (v.)","พบ, เจอ, เห็น"],
+      [1,"件","jiàn","คำลักษณนาม (mw.)","ตัว (เสื้อผ้า), เรื่อง, ชิ้น"],
+      [1,"饺子","jiǎo zi","คำนาม (n.)","เกี๊ยว"],
+      [1,"叫","jiào","คำกริยา/บุพบท (v./prep.)","เรียก, ชื่อว่า, สั่ง"],
+      [1,"姐姐","jiě jie","คำนาม (n.)","พี่สาว"],
+      [1,"今年","jīn nián","คำนาม (n.)","ปีนี้"],
+      [1,"今天","jīn tiān","คำนาม (n.)","วันนี้"],
+      [1,"九","jiǔ","คำบอกจำนวน (num.)","เก้า (9)"],
+      [1,"觉得","jué de","คำกริยา (v.)","รู้สึก, คิดว่า"],
+      [1,"开","kāi","คำกริยา (v.)","เปิด, ขับ (รถ)"],
+      [1,"开车","kāi chē","คำกริยา (v.)","ขับรถ"],
+      [1,"看","kàn / kān","คำกริยา (v.)","ดู, มอง, อ่าน, เยี่ยม; เฝ้าดูแล"],
+      [1,"看病","kàn bìng","คำกริยา (v.)","หาหมอ, ตรวจรักษาโรค"],
+      [1,"看见","kàn jiàn","คำกริยา (v.)","มองเห็น"],
+      [1,"可以","kě yǐ","คำกริยา/คุณศัพท์ (v./adj.)","สามารถ, ได้, อนุญาต"],
+      [1,"课","kè","คำนาม (n.)","บทเรียน, วิชาเรียน"],
+      [1,"口","kǒu","คำนาม/ลักษณนาม (n./mw.)","ปาก; คน (สมาชิกในครอบครัว)"],
+      [1,"块","kuài","คำลักษณนาม (mw.)","ก้อน, ชิ้น; หยวน (ภาษาพูด)"],
+      [1,"来","lái","คำกริยา (v.)","มา"],
+      [1,"老师","lǎo shī","คำนาม (n.)","ครู, อาจารย์"],
+      [1,"了","le / liǎo","คำช่วย/กริยา (part./v.)","แล้ว; เสร็จสิ้น, เข้าใจ"],
+      [1,"冷","lěng","คำคุณศัพท์ (adj.)","หนาว, เย็น"],
+      [1,"里","lǐ","คำนาม (n.)","ใน, ข้างใน"],
+      [1,"两","liǎng","คำบอกจำนวน (num.)","สอง (ใช้คู่กับลักษณนาม)"],
+      [1,"零","líng","คำบอกจำนวน (num.)","ศูนย์ (0)"],
+      [1,"六","liù","คำบอกจำนวน (num.)","หก (6)"],
+      [1,"妈妈","mā ma","คำนาม (n.)","แม่, คุณแม่"],
+      [1,"吗","ma","คำช่วย (part.)","ไหม, หรือไม่ (ใช้ท้ายประโยคคำถาม)"],
+      [1,"买","mǎi","คำกริยา (v.)","ซื้อ"],
+      [1,"卖","mài","คำกริยา (v.)","ขาย"],
+      [1,"忙","máng","คำกริยา/คุณศัพท์ (v./adj.)","ยุ่ง, มีธุระยุ่ง"],
+      [1,"猫","māo","คำนาม (n.)","แมว"],
+      [1,"没关系","méi guān xi","วลี (phr.)","ไม่เป็นไร"],
+      [1,"没事","méi shì","คำกริยา (v.)","ไม่มีอะไร, ไม่เป็นไร"],
+      [1,"没有","méi yǒu","คำกริยา/วิเศษณ์ (v./adv.)","ไม่มี, ยังไม่ได้"],
+      [1,"妹妹","mèi mei","คำนาม (n.)","น้องสาว"],
+      [1,"们","men","คำเสริมท้าย (suf.)","พวก... (คำต่อท้ายพหูพจน์สำหรับบุคคล)"],
+      [1,"米饭","mǐ fàn","คำนาม (n.)","ข้าวสวย"],
+      [1,"面包","miàn bāo","คำนาม (n.)","ขนมปัง"],
+      [1,"面条儿","miàn tiáor","คำนาม (n.)","บะหมี่, ก๋วยเตี๋ยว"],
+      [1,"明年","míng nián","คำนาม (n.)","ปีหน้า"],
+      [1,"明天","míng tiān","คำนาม (n.)","พรุ่งนี้"],
+      [1,"名字","míng zi","คำนาม (n.)","ชื่อ"],
+      [1,"哪","nǎ","คำสรรพนาม (pron.)","ไหน, อันไหน"],
+      [1,"哪个","nǎ ge","คำสรรพนาม (pron.)","อันไหน, คนไหน"],
+      [1,"哪里","nǎ lǐ","คำสรรพนาม (pron.)","ที่ไหน"],
+      [1,"哪儿","nǎ ér","คำสรรพนาม (pron.)","ที่ไหน"],
+      [1,"哪些","nǎ xiē","คำสรรพนาม (pron.)","เหล่าไหน, บ้างไหน"],
+      [1,"那","nà","คำสรรพนาม/สันธาน (pron./conj.)","นั้น, นั่น, งั้น"],
+      [1,"那边","nà biān","คำสรรพนาม (pron.)","ทางนั้น, ฝั่งนั้น"],
+      [1,"那个","nà ge","คำสรรพนาม (pron.)","อันนั้น, คนนั้น"],
+      [1,"那里","nà lǐ","คำสรรพนาม (pron.)","ที่นั่น"],
+      [1,"那儿","nà ér","คำสรรพนาม (pron.)","ที่นั่น"],
+      [1,"那些","nà xiē","คำสรรพนาม (pron.)","เหล่านั้น"],
+      [1,"男","nán","คำคุณศัพท์ (adj.)","ผู้ชาย, เพศชาย"],
+      [1,"男朋友","nán péng you","คำนาม (n.)","แฟน (ผู้ชาย)"],
+      [1,"呢","ne","คำช่วย (part.)","ล่ะ, น่ะ (คำเสริมท้ายประโยคคำถามหรือบอกความต่อเนื่อง)"],
+      [1,"能","néng","คำกริยา (v.)","สามารถ, ทำได้"],
+      [1,"你","nǐ","คำสรรพนาม (pron.)","คุณ, เธอ"],
+      [1,"你好","nǐ hǎo","คำอุทาน/ทักทาย (interj.)","สวัสดี"],
+      [1,"你们","nǐ men","คำสรรพนาม (pron.)","พวกคุณ, พวกเธอ"],
+      [1,"年","nián","คำนาม/ลักษณนาม (n./mw.)","ปี"],
+      [1,"您","nín","คำสรรพนาม (pron.)","ท่าน, คุณ (รูปสุภาพ)"],
+      [1,"牛奶","niú nǎi","คำนาม (n.)","นมวัว"],
+      [1,"女","nǚ","คำคุณศัพท์ (adj.)","ผู้หญิง, เพศหญิง"],
+      [1,"女儿","nǚ ér","คำนาม (n.)","ลูกสาว"],
+      [1,"女朋友","nǚ péng you","คำนาม (n.)","แฟน (ผู้หญิง)"],
+      [1,"女士","nǚ shì","คำนาม (n.)","คุณผู้หญิง, สุภาพสตรี"],
+      [1,"朋友","péng you","คำนาม (n.)","เพื่อน"],
+      [1,"便宜","pián yi","คำคุณศัพท์ (adj.)","ราคาถูก"],
+      [1,"漂亮","piào liang","คำคุณศัพท์ (adj.)","สวย, งดงาม"],
+      [1,"苹果","píng guǒ","คำนาม (n.)","แอปเปิล"],
+      [1,"七","qī","คำบอกจำนวน (num.)","เจ็ด (7)"],
+      [1,"起床","qǐ chuáng","คำกริยา (v.)","ตื่นนอน (ลุกจากเตียง)"],
+      [1,"千","qiān","คำบอกจำนวน (num.)","พัน (1,000)"],
+      [1,"前","qián","คำนาม (n.)","หน้า, ข้างหน้า, ก่อน"],
+      [1,"钱","qián","คำนาม (n.)","เงิน"],
+      [1,"请","qǐng","คำกริยา (v.)","เชิญ, กรุณา, เลี้ยง"],
+      [1,"请问","qǐng wèn","คำกริยา (v.)","ขอถามหน่อย, ขออนุญาตถาม"],
+      [1,"去","qù","คำกริยา (v.)","ไป"],
+      [1,"去年","qù nián","คำนาม (n.)","ปีที่แล้ว"],
+      [1,"热","rè","คำคุณศัพท์ (adj.)","ร้อน"],
+      [1,"人","rén","คำนาม (n.)","คน, มนุษย์"],
+      [1,"认识","rèn shi","คำกริยา (v.)","รู้จัก"],
+      [1,"日","rì","คำนาม/ลักษณนาม (n./mw.)","วัน, วันที่, พระอาทิตย์"],
+      [1,"三","sān","คำบอกจำนวน (num.)","สาม (3)"],
+      [1,"商店","shāng diàn","คำนาม (n.)","ร้านค้า"],
+      [1,"上","shàng","คำนาม/กริยา (n./v.)","บน, ข้างบน, ขึ้น, ก่อนหน้า"],
+      [1,"上班","shàng bān","คำกริยา (v.)","เข้างาน, ไปทำงาน"],
+      [1,"上课","shàng kè","คำกริยา (v.)","เข้าเรียน, สอนหนังสือ"],
+      [1,"上午","shàng wǔ","คำนาม (n.)","ตอนเช้า, ช่วงสาย"],
+      [1,"上学","shàng xué","คำกริยา (v.)","ไปโรงเรียน, เข้าเรียน"],
+      [1,"少","shǎo","คำกริยา/คุณศัพท์ (v./adj.)","น้อย"],
+      [1,"谁","shéi / shuí","คำสรรพนาม (pron.)","ใคร"],
+      [1,"什么","shén me","คำสรรพนาม (pron.)","อะไร"],
+      [1,"生病","shēng bìng","คำกริยา (v.)","ป่วย, ไม่สบาย"],
+      [1,"十","shí","คำบอกจำนวน (num.)","สิบ (10)"],
+      [1,"时候","shí hou","คำนาม (n.)","เวลา, ช่วงเวลา, ตอนที่"],
+      [1,"时间","shí jiān","คำนาม (n.)","เวลา"],
+      [1,"事","shì","คำนาม (n.)","เรื่อง, ธุระ, งาน"],
+      [1,"是","shì","คำกริยา (v.)","เป็น, คือ, ใช่"],
+      [1,"手机","shǒu jī","คำนาม (n.)","โทรศัพท์มือถือ"],
+      [1,"书","shū","คำนาม (n.)","หนังสือ"],
+      [1,"书店","shū diàn","คำนาม (n.)","ร้านหนังสือ"],
+      [1,"水","shuǐ","คำนาม (n.)","น้ำ"],
+      [1,"水果","shuǐ guǒ","คำนาม (n.)","ผลไม้"],
+      [1,"睡","shuì","คำกริยา (v.)","นอน, หลับ"],
+      [1,"睡觉","shuì jiào","คำกริยา (v.)","นอนหลับ"],
+      [1,"说","shuō","คำกริยา (v.)","พูด"],
+      [1,"说话","shuō huà","คำกริยา (v.)","พูดคุย, กล่าว"],
+      [1,"四","sì","คำบอกจำนวน (num.)","สี่ (4)"],
+      [1,"岁","suì","คำลักษณนาม (mw.)","ขวบ, ปี (อายุ)"],
+      [1,"他","tā","คำสรรพนาม (pron.)","เขา (ผู้ชาย)"],
+      [1,"它","tā","คำสรรพนาม (pron.)","มัน (สัตว์/สิ่งของ)"],
+      [1,"她","tā","คำสรรพนาม (pron.)","เธอ, หล่อน (ผู้หญิง)"],
+      [1,"他们","tā men","คำสรรพนาม (pron.)","พวกเขา"],
+      [1,"它们","tā men","คำสรรพนาม (pron.)","พวกมัน"],
+      [1,"她们","tā men","คำสรรพนาม (pron.)","พวกเธอ"],
+      [1,"太","tài","คำวิเศษณ์ (adv.)","เกินไป, ...เหลือเกิน"],
+      [1,"天","tiān","คำนาม/ลักษณนาม (n./mw.)","วัน, ท้องฟ้า"],
+      [1,"天气","tiān qì","คำนาม (n.)","สภาพอากาศ"],
+      [1,"听","tīng","คำกริยา (v.)","ฟัง"],
+      [1,"听见","tīng jiàn","คำกริยา (v.)","ได้ยิน"],
+      [1,"同学","tóng xué","คำนาม (n.)","เพื่อนร่วมชั้น, เพื่อนนักเรียน"],
+      [1,"外","wài","คำนาม (n.)","นอก, ข้างนอก"],
+      [1,"外边","wài bian","คำนาม (n.)","ข้างนอก, ด้านนอก"],
+      [1,"玩","wán","คำกริยา (v.)","เล่น, เที่ยวเล่น"],
+      [1,"晚","wǎn","คำคุณศัพท์ (adj.)","สาย, ดึก, ตอนเย็น"],
+      [1,"晚饭","wǎn fàn","คำนาม (n.)","อาหารเย็น, ข้าวเย็น"],
+      [1,"晚上","wǎn shang","คำนาม (n.)","ตอนกลางคืน, ตอนเย็น"],
+      [1,"喂","wèi","คำอุทาน (interj.)","ฮัลโหล, นี่แน่ะ"],
+      [1,"问","wèn","คำกริยา (v.)","ถาม"],
+      [1,"问题","wèn tí","คำนาม (n.)","คำถาม, ปัญหา"],
+      [1,"我","wǒ","คำสรรพนาม (pron.)","ฉัน, ผม"],
+      [1,"我们","wǒ men","คำสรรพนาม (pron.)","พวกเรา"],
+      [1,"五","wǔ","คำบอกจำนวน (num.)","ห้า (5)"],
+      [1,"午饭","wǔ fàn","คำนาม (n.)","อาหารกลางวัน, ข้าวเที่ยง"],
+      [1,"喜欢","xǐ huan","คำกริยา (v.)","ชอบ"],
+      [1,"下","xià","คำนาม/กริยา/ลักษณนาม (n./v./mw.)","ล่าง, ข้างล่าง, ลง, ถัดไป"],
+      [1,"下雨","xià yǔ","คำกริยา (v.)","ฝนตก"],
+      [1,"下班","xià bān","คำกริยา (v.)","เลิกงาน"],
+      [1,"下课","xià kè","คำกริยา (v.)","เลิกเรียน"],
+      [1,"下午","xià wǔ","คำนาม (n.)","ตอนบ่าย"],
+      [1,"先生","xiān sheng","คำนาม (n.)","คุณ (ผู้ชาย), สามี"],
+      [1,"现在","xiàn zài","คำนาม (n.)","ตอนนี้, ปัจจุบัน"],
+      [1,"想","xiǎng","คำกริยา (v.)","อยาก, คิด, คิดถึง"],
+      [1,"小","xiǎo","คำคุณศัพท์/อุปสรรค (adj./pref.)","เล็ก, น้อย"],
+      [1,"小朋友","xiǎo péng yǒu","คำนาม (n.)","เด็กน้อย, หนูๆ"],
+      [1,"小时","xiǎo shí","คำนาม (n.)","ชั่วโมง"],
+      [1,"小学","xiǎo xué","คำนาม (n.)","โรงเรียนประถมศึกษา"],
+      [1,"小学生","xiǎo xué shēng","คำนาม (n.)","นักเรียนประถม"],
+      [1,"些","xiē","คำลักษณนาม (mw.)","บ้าง, จำนวนหนึ่ง"],
+      [1,"写","xiě","คำกริยา (v.)","เขียน"],
+      [1,"谢谢","xiè xie","คำกริยา (v.)","ขอบคุณ"],
+      [1,"新","xīn","คำคุณศัพท์ (adj.)","ใหม่"],
+      [1,"星期","xīng qī","คำนาม (n.)","สัปดาห์, วันในสัปดาห์"],
+      [1,"星期日","xīng qī rì","คำนาม (n.)","วันอาทิตย์"],
+      [1,"星期天","xīng qī tiān","คำนาม (n.)","วันอาทิตย์"],
+      [1,"休息","xiū xi","คำกริยา (v.)","พักผ่อน"],
+      [1,"学","xué","คำกริยา (v.)","เรียน, ศึกษา"],
+      [1,"学生","xué shēng","คำนาม (n.)","นักเรียน, นักศึกษา"],
+      [1,"学习","xué xí","คำกริยา (v.)","เรียนรู้, ศึกษาเล่าเรียน"],
+      [1,"学校","xué xiào","คำนาม (n.)","โรงเรียน, สถานศึกษา"],
+      [1,"雪","xuě","คำนาม (n.)","หิมะ"],
+      [1,"要","yào","คำกริยา (v.)","ต้องการ, จะ, ต้อง"],
+      [1,"也","yě","คำวิเศษณ์ (adv.)","ก็, ด้วย, เช่นกัน"],
+      [1,"一","yī","คำบอกจำนวน (num.)","หนึ่ง (1)"],
+      [1,"衣服","yī fu","คำนาม (n.)","เสื้อผ้า"],
+      [1,"医生","yī shēng","คำนาม (n.)","หมอ, แพทย์"],
+      [1,"医院","yī yuàn","คำนาม (n.)","โรงพยาบาล"],
+      [1,"一半","yí bàn","คำบอกจำนวน (num.)","ครึ่งหนึ่ง"],
+      [1,"一下","yí xià","คำวิเศษณ์/ลักษณนาม (adv./mw.)","สักครู่, สักหน่อย, ทีหนึ่ง"],
+      [1,"椅子","yǐ zi","คำนาม (n.)","เก้าอี้"],
+      [1,"一点儿","yì diǎnr","คำบอกจำนวน/ลักษณนาม (num./mw.)","นิดหน่อย, เล็กน้อย"],
+      [1,"一些","yì xiē","คำบอกจำนวน/ลักษณนาม (num./mw.)","บางส่วน, จำนวนหนึ่ง"],
+      [1,"有","yǒu","คำกริยา (v.)","มี"],
+      [1,"有的","yǒu de","คำสรรพนาม (pron.)","บางคน, บางอัน"],
+      [1,"有点儿","yǒu diǎnr","คำวิเศษณ์ (adv.)","ค่อนข้าง, นิดหน่อย"],
+      [1,"有些","yǒu xiē","คำวิเศษณ์/สรรพนาม (adv./pron.)","บางส่วน, บ้าง"],
+      [1,"雨","yǔ","คำนาม (n.)","ฝน"],
+      [1,"元","yuán","คำลักษณนาม (mw.)","หยวน (หน่วยเงินจีน)"],
+      [1,"月","yuè","คำนาม (n.)","เดือน, ดวงจันทร์"],
+      [1,"再","zài","คำวิเศษณ์ (adv.)","อีก, อีกครั้ง"],
+      [1,"在","zài","คำกริยา/วิเศษณ์/บุพบท (v./adv./prep.)","อยู่, ที่, กำลัง...อยู่"],
+      [1,"再见","zài jiàn","คำกริยา (v.)","ลาก่อน, แล้วพบกันใหม่"],
+      [1,"早","zǎo","คำคุณศัพท์ (adj.)","เช้า, เร็ว"],
+      [1,"早饭","zǎo fàn","คำนาม (n.)","อาหารเช้า, ข้าวเช้า"],
+      [1,"早上","zǎo shang","คำนาม (n.)","ตอนเช้า"],
+      [1,"怎么","zěn me","คำสรรพนาม (pron.)","อย่างไร, ทำไม"],
+      [1,"怎么样","zěn me yàng","คำสรรพนาม (pron.)","เป็นอย่างไรบ้าง"],
+      [1,"找","zhǎo","คำกริยา (v.)","หา, ค้นหา, ทอนเงิน"],
+      [1,"这","zhè","คำสรรพนาม (pron.)","นี้, นี่"],
+      [1,"这边","zhè biān","คำสรรพนาม (pron.)","ทางนี้, ฝั่งนี้"],
+      [1,"这个","zhè ge","คำสรรพนาม (pron.)","อันนี้, คนนี้"],
+      [1,"这里","zhè lǐ","คำสรรพนาม (pron.)","ที่นี่"],
+      [1,"这儿","zhè ér","คำสรรพนาม (pron.)","ที่นี่"],
+      [1,"这些","zhè xiē","คำสรรพนาม (pron.)","เหล่านี้"],
+      [1,"真","zhēn","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","จริง, ช่าง...จริงๆ"],
+      [1,"正在","zhèng zài","คำวิเศษณ์ (adv.)","กำลัง...อยู่"],
+      [1,"只","zhī / zhǐ","คำลักษณนาม/วิเศษณ์ (mw./adv.)","ตัว (สัตว์); เพียง, แค่"],
+      [1,"知道","zhī dào","คำกริยา (v.)","รู้, ทราบ"],
+      [1,"中国","Zhōng guó","คำนาม (n.)","ประเทศจีน"],
+      [1,"中文","Zhōng wén","คำนาม (n.)","ภาษาจีน"],
+      [1,"中午","zhōng wǔ","คำนาม (n.)","ตอนเที่ยง"],
+      [1,"中学","zhōng xué","คำนาม (n.)","โรงเรียนมัธยม"],
+      [1,"中学生","zhōng xué shēng","คำนาม (n.)","นักเรียนมัธยม"],
+      [1,"住","zhù","คำกริยา (v.)","พักอาศัย, อยู่"],
+      [1,"桌子","zhuō zi","คำนาม (n.)","โต๊ะ"],
+      [1,"字","zì","คำนาม (n.)","ตัวอักษร, ตัวหนังสือ"],
+      [1,"昨天","zuó tiān","คำนาม (n.)","เมื่อวานนี้"],
+      [1,"坐","zuò","คำกริยา (v.)","นั่ง, โดยสาร"],
+      [1,"做","zuò","คำกริยา (v.)","ทำ"],
+      [1,"做饭","zuò fàn","คำกริยา (v.)","ทำอาหาร, ทำกับข้าว"],
+
+      // ==================== HSK 3.0 LEVEL 2 (200 ENTRIES) ====================
+      [2,"啊","a / ā","คำช่วย/อุทาน (part./interj.)","อ้า, โอ้, นะ, สิ"],
+      [2,"爱好","ài hào","คำนาม/กริยา (n./v.)","งานอดิเรก, ชื่นชอบ"],
+      [2,"白色","bái sè","คำนาม (n.)","สีขาว"],
+      [2,"班","bān","คำนาม/ลักษณนาม (n./mw.)","ชั้นเรียน, ห้องเรียน, เที่ยว (รถ/บิน)"],
+      [2,"帮","bāng","คำกริยา (v.)","ช่วย, ช่วยเหลือ"],
+      [2,"帮忙","bāng máng","คำกริยา (v.)","ช่วยเหลือ, ช่วยทำธุระ"],
+      [2,"包","bāo","คำนาม/กริยา/ลักษณนาม (n./v./mw.)","กระเป๋า, ห่อ"],
+      [2,"本子","běn zi","คำนาม (n.)","สมุดบันทึก, สมุด"],
+      [2,"比","bǐ","คำกริยา/บุพบท (v./prep.)","เปรียบเทียบ, กว่า"],
+      [2,"笔","bǐ","คำนาม/ลักษณนาม (n./mw.)","ปากกา, ดินสอ, พู่กัน"],
+      [2,"别","bié","คำวิเศษณ์ (adv.)","อย่า"],
+      [2,"不错","bú cuò","คำคุณศัพท์ (adj.)","ไม่เลว, ดีทีเดียว, ถูกต้อง"],
+      [2,"不好意思","bù hǎo yì si","คำกริยา (v.)","เขินอาย, เกรงใจ, ขอโทษ"],
+      [2,"长","cháng / zhǎng","คำคุณศัพท์/กริยา (adj./v.)","ยาว; เติบโต, หัวหน้า"],
+      [2,"车站","chē zhàn","คำนาม (n.)","สถานีรถ, ป้ายรถเมล์"],
+      [2,"出","chū","คำกริยา (v.)","ออก, ออกไป"],
+      [2,"出国","chū guó","คำกริยา (v.)","ไปต่างประเทศ"],
+      [2,"出来","chū lái","คำกริยา (v.)","ออกมา"],
+      [2,"出门","chū mén","คำกริยา (v.)","ออกจากบ้าน"],
+      [2,"出去","chū qù","คำกริยา (v.)","ออกไป"],
+      [2,"床","chuáng","คำนาม (n.)","เตียงนอน"],
+      [2,"词","cí","คำนาม (n.)","คำ, คำศัพท์"],
+      [2,"次","cì","คำคุณศัพท์/ลักษณนาม (adj./mw.)","ครั้ง, รอบ; ถัดไป"],
+      [2,"从","cóng","คำวิเศษณ์/บุพบท (adv./prep.)","จาก, ตั้งแต่"],
+      [2,"从小","cóng xiǎo","คำวิเศษณ์ (adv.)","ตั้งแต่เด็ก"],
+      [2,"错","cuò","คำคุณศัพท์ (adj.)","ผิด"],
+      [2,"打","dǎ","คำกริยา (v.)","ตี, เล่น (กีฬา), โทร"],
+      [2,"打车","dǎ chē","คำกริยา (v.)","นั่งแท็กซี่, เรียกแท็กซี่"],
+      [2,"打开","dǎ kāi","คำกริยา (v.)","เปิดออก"],
+      [2,"但","dàn","คำวิเศษณ์/สันธาน (adv./conj.)","แต่, ทว่า"],
+      [2,"但是","dàn shì","คำสันธาน (conj.)","แต่, แต่ว่า"],
+      [2,"得","de / dé / děi","คำช่วย/กริยา (part./v.)","ได้, อย่าง...; ได้รับ; ต้อง"],
+      [2,"地","de / dì","คำช่วย/นาม (part./n.)","อย่าง... (เชื่อมกริยาวิเศษณ์); พื้นดิน"],
+      [2,"等","děng","คำกริยา/บุพบท (v./prep.)","รอ, คอย"],
+      [2,"地铁","dì tiě","คำนาม (n.)","รถไฟฟ้าใต้ดิน"],
+      [2,"点","diǎn","คำนาม/กริยา/ลักษณนาม (n./v./mw.)","สั่ง (อาหาร), จุด (ไฟ), พยักหน้า"],
+      [2,"懂","dǒng","คำกริยา (v.)","เข้าใจ"],
+      [2,"动","dòng","คำกริยา (v.)","ขยับ, เคลื่อนไหว"],
+      [2,"饭馆","fàn guǎn","คำนาม (n.)","ร้านอาหาร"],
+      [2,"飞","fēi","คำกริยา (v.)","บิน"],
+      [2,"高","gāo","คำนาม/คุณศัพท์ (n./adj.)","สูง"],
+      [2,"高中","gāo zhōng","คำนาม (n.)","โรงเรียนมัธยมปลาย"],
+      [2,"告诉","gào su","คำกริยา (v.)","บอก"],
+      [2,"个子","gè zi","คำนาม (n.)","รูปร่าง, ส่วนสูง"],
+      [2,"跟","gēn","คำนาม/กริยา/บุพบท (n./v./prep.)","กับ, ตาม"],
+      [2,"公交车","gōng jiāo chē","คำนาม (n.)","รถโดยสารประจำทาง, รถเมล์"],
+      [2,"过","guò / guo","คำกริยา/ช่วย (v./part.)","ข้าม, ฉลอง, ผ่าน; เคย"],
+      [2,"过来","guò lái","คำกริยา (v.)","ข้ามมา, มานี่"],
+      [2,"过年","guò nián","คำกริยา (v.)","ฉลองปีใหม่, ฉลองตรุษจีน"],
+      [2,"过去","guò qù","คำกริยา (v.)","ผ่านไป, ข้ามไป"],
+      [2,"还是","hái shi","คำวิเศษณ์/สันธาน (adv./conj.)","หรือว่า (ในประโยคคำถาม), ยังคง"],
+      [2,"黑色","hēi sè","คำนาม (n.)","สีดำ"],
+      [2,"红茶","hóng chá","คำนาม (n.)","ชาดำ, ชาฝรั่ง"],
+      [2,"红色","hóng sè","คำนาม (n.)","สีแดง"],
+      [2,"后面","hòu miàn","คำนาม (n.)","ด้านหลัง, ข้างหลัง"],
+      [2,"花","huā","คำกริยา/นาม/คุณศัพท์ (v./n./adj.)","ใช้จ่าย (เงิน/เวลา); ดอกไม้"],
+      [2,"画","huà","คำนาม/กริยา (n./v.)","วาดภาพ, ภาพวาด"],
+      [2,"坏","huài","คำคุณศัพท์ (adj.)","เสีย, พัง, เลว, แย่"],
+      [2,"回来","huí lái","คำกริยา (v.)","กลับมา"],
+      [2,"回去","huí qù","คำกริยา (v.)","กลับไป"],
+      [2,"机场","jī chǎng","คำนาม (n.)","สนามบิน"],
+      [2,"机票","jī piào","คำนาม (n.)","ตั๋วเครื่องบิน"],
+      [2,"记得","jì de","คำกริยา (v.)","จำได้"],
+      [2,"间","jiān","คำนาม/ลักษณนาม (n./mw.)","ห้อง (ลักษณนาม), ระหว่าง"],
+      [2,"教","jiāo","คำกริยา (v.)","สอน"],
+      [2,"教室","jiào shì","คำนาม (n.)","ห้องเรียน"],
+      [2,"介绍","jiè shào","คำกริยา (v.)","แนะนำ"],
+      [2,"进","jìn","คำกริยา (v.)","เข้า, เข้าไป"],
+      [2,"近","jìn","คำคุณศัพท์ (adj.)","ใกล้"],
+      [2,"进来","jìn lái","คำกริยา (v.)","เข้ามา"],
+      [2,"进去","jìn qù","คำกริยา (v.)","เข้าไป"],
+      [2,"经常","jīng cháng","คำวิเศษณ์ (adv.)","บ่อยๆ, เป็นประจำ"],
+      [2,"酒店","jiǔ diàn","คำนาม (n.)","โรงแรม"],
+      [2,"就","jiù","คำวิเศษณ์/บุพบท (adv./prep.)","ก็, ทันที, เพียงแค่"],
+      [2,"咖啡","kā fēi","คำนาม (n.)","กาแฟ"],
+      [2,"开始","kāi shǐ","คำนาม/กริยา (n./v.)","เริ่มต้น"],
+      [2,"开学","kāi xué","คำกริยา (v.)","เปิดเทอม"],
+      [2,"考","kǎo","คำกริยา (v.)","สอบ, ทดสอบ"],
+      [2,"考试","kǎo shì","คำนาม/กริยา (n./v.)","การสอบ, สอบ"],
+      [2,"可能","kě néng","คำนาม/กริยา/คุณศัพท์ (n./v./adj.)","อาจจะ, เป็นไปได้"],
+      [2,"裤子","kù zi","คำนาม (n.)","กางเกง"],
+      [2,"快","kuài","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","เร็ว, ใกล้จะ"],
+      [2,"快乐","kuài lè","คำคุณศัพท์ (adj.)","มีความสุข"],
+      [2,"快要","kuài yào","คำวิเศษณ์ (adv.)","ใกล้จะ, เกือบจะ"],
+      [2,"篮球","lán qiú","คำนาม (n.)","บาสเกตบอล"],
+      [2,"累","lèi","คำกริยา/คุณศัพท์ (v./adj.)","เหนื่อย"],
+      [2,"离","lí","คำกริยา (v.)","ห่างจาก, จากไป"],
+      [2,"里面","lǐ miàn","คำนาม (n.)","ข้างใน, ด้านใน"],
+      [2,"楼","lóu","คำนาม (n.)","ตึก, อาคาร, ชั้น"],
+      [2,"路","lù","คำนาม (n.)","ถนน, เส้นทาง, สาย (รถเมล์)"],
+      [2,"路上","lù shang","คำนาม (n.)","บนถนน, ระหว่างทาง"],
+      [2,"旅游","lǚ yóu","คำกริยา (v.)","ท่องเที่ยว"],
+      [2,"绿茶","lǜ chá","คำนาม (n.)","ชาเขียว"],
+      [2,"绿色","lǜ sè","คำนาม/คุณศัพท์ (n./adj.)","สีเขียว"],
+      [2,"慢","màn","คำคุณศัพท์ (adj.)","ช้า"],
+      [2,"没意思","méi yì si","คำคุณศัพท์ (adj.)","น่าเบื่อ, ไม่สนุก"],
+      [2,"每","měi","คำวิเศษณ์/สรรพนาม (adv./pron.)","ทุก, แต่ละ"],
+      [2,"门","mén","คำนาม (n.)","ประตู"],
+      [2,"门口","mén kǒu","คำนาม (n.)","หน้าประตู, ทางเข้า"],
+      [2,"门票","mén piào","คำนาม (n.)","ตั๋วเข้าชม, บัตรผ่านประตู"],
+      [2,"面","miàn","คำนาม/กริยา/ลักษณนาม (n./v./mw.)","ด้าน, ฝั่ง, บะหมี่"],
+      [2,"名","míng","คำนาม/ลักษณนาม (n./mw.)","ชื่อ; คน (ลักษณนาม)"],
+      [2,"拿","ná","คำกริยา (v.)","หยิบ, ถือ, เอา"],
+      [2,"那么","nà me","คำสรรพนาม/สันธาน (pron./conj.)","เช่นนั้น, งั้น, ...ขนาดนั้น"],
+      [2,"那样","nà yàng","คำสรรพนาม (pron.)","แบบนั้น, อย่างนั้น"],
+      [2,"奶茶","nǎi chá","คำนาม (n.)","ชานม"],
+      [2,"奶奶","nǎi nai","คำนาม (n.)","ย่า (แม่ของพ่อ)"],
+      [2,"男孩儿","nán háir","คำนาม (n.)","เด็กผู้ชาย"],
+      [2,"鸟","niǎo","คำนาม (n.)","นก"],
+      [2,"女孩儿","nǚ háir","คำนาม (n.)","เด็กผู้หญิง"],
+      [2,"旁边","páng biān","คำนาม (n.)","ข้างๆ, ด้านข้าง"],
+      [2,"跑","pǎo","คำกริยา (v.)","วิ่ง"],
+      [2,"跑步","pǎo bù","คำกริยา (v.)","วิ่งออกกำลังกาย, จ็อกกิ้ง"],
+      [2,"票","piào","คำนาม (n.)","ตั๋ว, บัตร"],
+      [2,"妻子","qī zi","คำนาม (n.)","ภรรยา"],
+      [2,"起来","qǐ lái","คำกริยา (v.)","ลุกขึ้น, ขึ้นมา"],
+      [2,"前面","qián miàn","คำนาม (n.)","ข้างหน้า, ด้านหน้า"],
+      [2,"晴","qíng","คำคุณศัพท์ (adj.)","แจ่มใส, ท้องฟ้าโปร่ง"],
+      [2,"球","qiú","คำนาม (n.)","ลูกบอล, กีฬาประเภทบอล"],
+      [2,"让","ràng","คำกริยา/บุพบท (v./prep.)","ให้, ยอมให้, หลีกทาง"],
+      [2,"肉","ròu","คำนาม (n.)","เนื้อสัตว์"],
+      [2,"商场","shāng chǎng","คำนาม (n.)","ห้างสรรพสินค้า"],
+      [2,"上来","shàng lái","คำกริยา (v.)","ขึ้นมา"],
+      [2,"上面","shàng miàn","คำนาม (n.)","ด้านบน, ข้างบน"],
+      [2,"上去","shàng qù","คำกริยา (v.)","ขึ้นไป"],
+      [2,"上网","shàng wǎng","คำกริยา (v.)","เล่นอินเทอร์เน็ต, เข้าเน็ต"],
+      [2,"身体","shēn tǐ","คำนาม (n.)","ร่างกาย, สุขภาพ"],
+      [2,"生日","shēng rì","คำนาม (n.)","วันเกิด"],
+      [2,"时","shí","คำนาม/ลักษณนาม (n./mw.)","เวลา, ตอน, ชั่วโมง"],
+      [2,"事情","shì qing","คำนาม (n.)","เรื่องราว, ธุระ, สิ่งที่ทำ"],
+      [2,"手","shǒu","คำนาม (n.)","มือ"],
+      [2,"手表","shǒu biǎo","คำนาม (n.)","นาฬิกาข้อมือ"],
+      [2,"书包","shū bāo","คำนาม (n.)","กระเป๋านักเรียน"],
+      [2,"舒服","shū fu","คำคุณศัพท์ (adj.)","สบาย, สะดวกสบาย"],
+      [2,"送","sòng","คำกริยา (v.)","ส่ง, มอบให้, ไปส่ง"],
+      [2,"虽然","suī rán","คำสันธาน (conj.)","ถึงแม้ว่า, แม้ว่า"],
+      [2,"所以","suǒ yǐ","คำสันธาน (conj.)","ดังนั้น, เพราะฉะนั้น"],
+      [2,"疼","téng","คำกริยา/คุณศัพท์ (v./adj.)","เจ็บ, ปวด, รักเอ็นดู"],
+      [2,"踢","tī","คำกริยา (v.)","เตะ"],
+      [2,"题","tí","คำนาม (n.)","โจทย์, ข้อสอบ, หัวข้อ"],
+      [2,"条","tiáo","คำนาม/ลักษณนาม (n./mw.)","เส้น, สาย, ตัว (ปลา/กางเกง)"],
+      [2,"跳舞","tiào wǔ","คำกริยา (v.)","เต้นรำ"],
+      [2,"头","tóu / tou","คำนาม/คุณศัพท์/ลักษณนาม (n./adj./mw.)","หัว, ศีรษะ, แรก"],
+      [2,"外国","wài guó","คำนาม (n.)","ต่างประเทศ"],
+      [2,"外面","wài miàn","คำนาม (n.)","ข้างนอก, ภายนอก"],
+      [2,"完","wán","คำกริยา (v.)","เสร็จ, จบ, หมด"],
+      [2,"万","wàn","คำบอกจำนวน (num.)","หมื่น (10,000)"],
+      [2,"往","wǎng","คำกริยา/บุพบท (v./prep.)","ไปทาง, มุ่งสู่"],
+      [2,"网上","wǎng shang","คำนาม (n.)","บนอินเทอร์เน็ต, ออนไลน์"],
+      [2,"忘","wàng","คำกริยา (v.)","ลืม"],
+      [2,"位","wèi","คำลักษณนาม (mw.)","ท่าน (ลักษณนามสุภาพสำหรับบุคคล)"],
+      [2,"为什么","wèi shén me","คำวิเศษณ์ (adv.)","ทำไม, เพราะเหตุใด"],
+      [2,"希望","xī wàng","คำกริยา/นาม (v./n.)","หวัง, ความหวัง"],
+      [2,"洗","xǐ","คำกริยา (v.)","ล้าง, ซัก, อาบ"],
+      [2,"洗手间","xǐ shǒu jiān","คำนาม (n.)","ห้องน้ำ"],
+      [2,"下来","xià lái","คำกริยา (v.)","ลงมา"],
+      [2,"下面","xià miàn","คำนาม (n.)","ด้านล่าง, ข้างล่าง"],
+      [2,"下去","xià qù","คำกริยา (v.)","ลงไป"],
+      [2,"小孩儿","xiǎo háir","คำนาม (n.)","เด็ก, เด็กเล็ก"],
+      [2,"小时候","xiǎo shí hou","คำนาม (n.)","ตอนเด็กๆ, วัยเด็ก"],
+      [2,"笑","xiào","คำกริยา (v.)","หัวเราะ, ยิ้ม"],
+      [2,"姓","xìng","คำนาม/กริยา (n./v.)","แซ่, นามสกุล"],
+      [2,"姓名","xìng míng","คำนาม (n.)","ชื่อและนามสกุล"],
+      [2,"颜色","yán sè","คำนาม (n.)","สี"],
+      [2,"眼睛","yǎn jing","คำนาม (n.)","ดวงตา, ตา"],
+      [2,"药","yào","คำนาม (n.)","ยา"],
+      [2,"药店","yào diàn","คำนาม (n.)","ร้านขายยา"],
+      [2,"爷爷","yé ye","คำนาม (n.)","ปู่ (พ่อของพ่อ)"],
+      [2,"一会儿","yí huìr","คำวิเศษณ์/ลักษณนาม (adv./mw.)","สักครู่, แป๊บหนึ่ง"],
+      [2,"已经","yǐ jīng","คำวิเศษณ์ (adv.)","แล้ว, เรียบร้อยแล้ว"],
+      [2,"一起","yì qǐ","คำวิเศษณ์ (adv.)","ด้วยกัน, พร้อมกัน"],
+      [2,"意思","yì si","คำนาม (n.)","ความหมาย, ความน่าสนใจ"],
+      [2,"阴","yīn","คำคุณศัพท์ (adj.)","ครึ้มฟ้าครึ้มฝน, มืดครึ้ม"],
+      [2,"因为","yīn wèi","คำบุพบท/สันธาน (prep./conj.)","เพราะว่า, เนื่องจาก"],
+      [2,"游","yóu","คำกริยา (v.)","ว่ายน้ำ, ท่องเที่ยว"],
+      [2,"游泳","yóu yǒng","คำกริยา (v.)","ว่ายน้ำ"],
+      [2,"有意思","yǒu yì si","คำคุณศัพท์ (adj.)","น่าสนใจ, สนุก"],
+      [2,"有时","yǒu shí","คำวิเศษณ์ (adv.)","บางครั้ง, บางเวลา"],
+      [2,"右","yòu","คำนาม (n.)","ขวา, ด้านขวา"],
+      [2,"右边","yòu bian","คำนาม (n.)","ด้านขวา, ข้างขวา"],
+      [2,"鱼","yú","คำนาม (n.)","ปลา"],
+      [2,"远","yuǎn","คำคุณศัพท์ (adj.)","ไกล"],
+      [2,"运动","yùn dòng","คำนาม/กริยา (n./v.)","กีฬา, ออกกำลังกาย"],
+      [2,"站","zhàn","คำนาม/กริยา (n./v.)","สถานี, ป้ายจอด; ยืน"],
+      [2,"丈夫","zhàng fu","คำนาม (n.)","สามี"],
+      [2,"这么","zhè me","คำสรรพนาม (pron.)","เช่นนี้, ...ขนาดนี้"],
+      [2,"这样","zhè yàng","คำสรรพนาม (pron.)","แบบนี้, อย่างนี้"],
+      [2,"着","zhe / zháo","คำช่วย/กริยา (part./v.)","กำลัง...อยู่; ติดไฟ, หลับ"],
+      [2,"正","zhèng","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","ตรง, ถูกต้อง, กำลัง"],
+      [2,"周","zhōu","คำนาม/ลักษณนาม (n./mw.)","สัปดาห์, รอบ"],
+      [2,"准备","zhǔn bèi","คำกริยา (v.)","เตรียมตัว, เตรียมพร้อม"],
+      [2,"自己","zì jǐ","คำสรรพนาม (pron.)","ตัวเอง, ตนเอง"],
+      [2,"走","zǒu","คำกริยา (v.)","เดิน, ไป"],
+      [2,"走路","zǒu lù","คำกริยา (v.)","เดินเท้า, เดินถนน"],
+      [2,"足球","zú qiú","คำนาม (n.)","ฟุตบอล"],
+      [2,"最","zuì","คำวิเศษณ์ (adv.)","ที่สุด"],
+      [2,"左","zuǒ","คำนาม (n.)","ซ้าย, ด้านซ้าย"],
+      [2,"左边","zuǒ bian","คำนาม (n.)","ด้านซ้าย, ข้างซ้าย"],
+
+      // ==================== HSK 3.0 LEVEL 3 (500 ENTRIES) ====================
+      [3,"阿姨","ā yí","คำนาม (n.)","น้าสาว, ป้า (คำเรียกผู้หญิงวัยกลางคน)"],
+      [3,"矮","ǎi","คำคุณศัพท์ (adj.)","เตี้ย"],
+      [3,"爱人","ài ren","คำนาม (n.)","คู่สมรส, คนรัก"],
+      [3,"安静","ān jìng","คำคุณศัพท์ (adj.)","เงียบสงบ"],
+      [3,"安全","ān quán","คำคุณศัพท์ (adj.)","ปลอดภัย, ความปลอดภัย"],
+      [3,"把","bǎ","คำลักษณนาม/บุพบท (mw./prep.)","นำ, เอา (คำช่วยวางหน้ากรรม); กำ, คัน"],
+      [3,"搬","bān","คำกริยา (v.)","ย้าย, ขนย้าย"],
+      [3,"班级","bān jí","คำนาม (n.)","ชั้นเรียน, ห้องเรียน"],
+      [3,"搬家","bān jiā","คำกริยา (v.)","ย้ายบ้าน"],
+      [3,"办","bàn","คำกริยา (v.)","ทำ, จัดการ, ดำเนินการ"],
+      [3,"办法","bàn fǎ","คำนาม (n.)","วิธีการ, หนทางแก้ไข"],
+      [3,"办公室","bàn gōng shì","คำนาม (n.)","สำนักงาน, ออฟฟิศ"],
+      [3,"半天","bàn tiān","คำบอกจำนวน/ลักษณนาม (num./mw.)","ครึ่งวัน, นานมาก"],
+      [3,"帮助","bāng zhù","คำกริยา (v.)","ช่วยเหลือ"],
+      [3,"饱","bǎo","คำคุณศัพท์ (adj.)","อิ่ม"],
+      [3,"报纸","bào zhǐ","คำนาม (n.)","หนังสือพิมพ์"],
+      [3,"北","běi","คำนาม (n.)","ทิศเหนือ"],
+      [3,"北方","běi fāng","คำนาม (n.)","ภาคเหนือ, ทางเหนือ"],
+      [3,"被","bèi","คำบุพบท/นาม (prep./n.)","ถูก (ถูกกระทำ); ผ้าห่ม"],
+      [3,"笔记","bǐ jì","คำนาม (n.)","บันทึก, โน้ตย่อ"],
+      [3,"比较","bǐ jiào","คำกริยา/วิเศษณ์/บุพบท (v./adv./prep.)","เปรียบเทียบ, ค่อนข้าง"],
+      [3,"笔记本","bǐ jì běn","คำนาม (n.)","สมุดบันทึก; โน้ตบุ๊ก (คอมพิวเตอร์)"],
+      [3,"比如","bǐ rú","คำกริยา (v.)","เช่น, ยกตัวอย่างเช่น"],
+      [3,"比赛","bǐ sài","คำนาม/กริยา (n./v.)","การแข่งขัน, แข่งขัน"],
+      [3,"必须","bì xū","คำวิเศษณ์ (adv.)","ต้อง, จำเป็นต้อง"],
+      [3,"变","biàn","คำกริยา (v.)","เปลี่ยน, เปลี่ยนแปลง"],
+      [3,"遍","biàn","คำลักษณนาม (mw.)","รอบ, ครั้ง (ตั้งแต่ต้นจนจบ)"],
+      [3,"变成","biàn chéng","คำกริยา (v.)","กลายเป็น, เปลี่ยนเป็น"],
+      [3,"变化","biàn huà","คำนาม/กริยา (n./v.)","การเปลี่ยนแปลง, เปลี่ยนแปลง"],
+      [3,"表演","biǎo yǎn","คำกริยา/นาม (v./n.)","แสดง, การแสดง"],
+      [3,"别的","bié de","คำสรรพนาม (pron.)","อื่น, อย่างอื่น"],
+      [3,"别人","bié rén","คำสรรพนาม (pron.)","คนอื่น, ผู้อื่น"],
+      [3,"宾馆","bīn guǎn","คำนาม (n.)","โรงแรม, เกสต์เฮาส์"],
+      [3,"冰","bīng","คำนาม/กริยา (n./v.)","น้ำแข็ง, แช่เย็น"],
+      [3,"冰激凌","bīng jī líng","คำนาม (n.)","ไอศกรีม"],
+      [3,"冰箱","bīng xiāng","คำนาม (n.)","ตู้เย็น"],
+      [3,"病人","bìng rén","คำนาม (n.)","คนไข้, ผู้ป่วย"],
+      [3,"不但","bú dàn","คำสันธาน (conj.)","ไม่เพียงแต่"],
+      [3,"不见","bú jiàn","คำกริยา (v.)","ไม่เห็น, หายไป"],
+      [3,"不用","bú yòng","คำวิเศษณ์ (adv.)","ไม่ต้อง"],
+      [3,"不同","bù tóng","คำคุณศัพท์ (adj.)","แตกต่าง, ไม่เหมือนกัน"],
+      [3,"不久","bù jiǔ","คำคุณศัพท์ (adj.)","ไม่นาน, อีกไม่นาน"],
+      [3,"不行","bù xíng","คำกริยา/คุณศัพท์ (v./adj.)","ไม่ได้, ไม่ไหว"],
+      [3,"才","cái","คำวิเศษณ์ (adv.)","เพิ่งจะ, ถึงจะ"],
+      [3,"菜单","cài dān","คำนาม (n.)","เมนูอาหาร"],
+      [3,"参加","cān jiā","คำกริยา (v.)","เข้าร่วม"],
+      [3,"草","cǎo","คำนาม (n.)","หญ้า"],
+      [3,"草地","cǎo dì","คำนาม (n.)","สนามหญ้า"],
+      [3,"层","céng","คำลักษณนาม (mw.)","ชั้น (ตึก/อาคาร)"],
+      [3,"查","chá","คำกริยา (v.)","ตรวจสอบ, ค้นหา"],
+      [3,"差","chà","คำกริยา/คุณศัพท์ (v./adj.)","ขาด, อีก...จะถึง; แย่"],
+      [3,"差不多","chà bu duō","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","เกือบจะ, ใกล้เคียงกัน"],
+      [3,"尝","cháng","คำกริยา (v.)","ชิม, ลอง"],
+      [3,"常","cháng","คำวิเศษณ์ (adv.)","บ่อย, เป็นประจำ"],
+      [3,"常见","cháng jiàn","คำคุณศัพท์ (adj.)","พบเห็นได้บ่อย"],
+      [3,"常用","cháng yòng","คำคุณศัพท์ (adj.)","ใช้บ่อย, ใช้ทั่วไป"],
+      [3,"常常","cháng cháng","คำวิเศษณ์ (adv.)","บ่อยๆ"],
+      [3,"衬衫","chèn shān","คำนาม (n.)","เสื้อเชิ้ต"],
+      [3,"成绩","chéng jì","คำนาม (n.)","ผลการเรียน, คะแนน, ผลงาน"],
+      [3,"城市","chéng shì","คำนาม (n.)","เมือง, ตัวเมือง"],
+      [3,"迟到","chí dào","คำกริยา (v.)","มาสาย"],
+      [3,"出发","chū fā","คำกริยา (v.)","ออกเดินทาง"],
+      [3,"出生","chū shēng","คำกริยา (v.)","เกิด"],
+      [3,"出院","chū yuàn","คำกริยา (v.)","ออกจากโรงพยาบาล"],
+      [3,"初中","chū zhōng","คำนาม (n.)","โรงเรียนมัธยมต้น"],
+      [3,"除了","chú le","คำบุพบท (prep.)","นอกจาก"],
+      [3,"船","chuán","คำนาม (n.)","เรือ"],
+      [3,"春天","chūn tiān","คำนาม (n.)","ฤดูใบไม้ผลิ"],
+      [3,"词典","cí diǎn","คำนาม (n.)","พจนานุกรม"],
+      [3,"聪明","cōng míng","คำคุณศัพท์ (adj.)","ฉลาด"],
+      [3,"打扫","dǎ sǎo","คำกริยา (v.)","ทำความสะอาด, ปัดกวาด"],
+      [3,"打算","dǎ suàn","คำนาม/กริยา (n./v.)","วางแผน, ตั้งใจจะ, แผนการ"],
+      [3,"大概","dà gài","คำนาม/คุณศัพท์/วิเศษณ์ (n./adj./adv.)","ประมาณ, อาจจะ"],
+      [3,"大人","dà ren","คำนาม (n.)","ผู้ใหญ่"],
+      [3,"大小","dà xiǎo","คำนาม (n.)","ขนาด, ใหญ่เล็ก"],
+      [3,"大熊猫","dà xióng māo","คำนาม (n.)","หมีแพนด้ายักษ์"],
+      [3,"大衣","dà yī","คำนาม (n.)","เสื้อโค้ท, เสื้อคลุมตัวยาว"],
+      [3,"带","dài","คำนาม/กริยา (n./v.)","พกพา, นำพา; สาย, เข็มขัด"],
+      [3,"担心","dān xīn","คำกริยา (v.)","กังวล, เป็นห่วง"],
+      [3,"蛋糕","dàn gāo","คำนาม (n.)","เค้ก"],
+      [3,"当然","dāng rán","คำวิเศษณ์ (adv.)","แน่นอน"],
+      [3,"到处","dào chù","คำวิเศษณ์ (adv.)","ทุกหนทุกแห่ง, ทั่วทุกที่"],
+      [3,"得","dé / de / děi","คำกริยา/ช่วย (v./part.)","ได้รับ; อย่าง...; ต้อง"],
+      [3,"得到","dé dào","คำกริยา (v.)","ได้รับ"],
+      [3,"得分","dé fēn","คำนาม/กริยา (n./v.)","ได้คะแนน, ทำแต้ม"],
+      [3,"的话","de huà","คำช่วย (part.)","ถ้าหาก..."],
+      [3,"灯","dēng","คำนาม (n.)","โคมไฟ, หลอดไฟ"],
+      [3,"地","dì / de","คำนาม/ช่วย (n./part.)","พื้นดิน, สถานที่; อย่าง..."],
+      [3,"地点","dì diǎn","คำนาม (n.)","สถานที่, จุดนัดพบ"],
+      [3,"地方","dì fang","คำนาม (n.)","สถานที่, ที่"],
+      [3,"地图","dì tú","คำนาม (n.)","แผนที่"],
+      [3,"电","diàn","คำนาม/กริยา (n./v.)","ไฟฟ้า"],
+      [3,"电梯","diàn tī","คำนาม (n.)","ลิฟต์"],
+      [3,"电子书","diàn zǐ shū","คำนาม (n.)","หนังสืออิเล็กทรอนิกส์, อีบุ๊ก"],
+      [3,"丢","diū","คำกริยา (v.)","ทำหาย, ทิ้ง"],
+      [3,"东","dōng","คำนาม (n.)","ทิศตะวันออก"],
+      [3,"东北","dōng běi","คำนาม (n.)","ทิศตะวันออกเฉียงเหนือ"],
+      [3,"东方","dōng fāng","คำนาม (n.)","ทางตะวันออก, โลกตะวันออก"],
+      [3,"东南","dōng nán","คำนาม (n.)","ทิศตะวันออกเฉียงใต้"],
+      [3,"冬天","dōng tiān","คำนาม (n.)","ฤดูหนาว"],
+      [3,"懂得","dǒng de","คำกริยา (v.)","เข้าใจ, รู้ซึ้ง"],
+      [3,"动物","dòng wù","คำนาม (n.)","สัตว์"],
+      [3,"动物园","dòng wù yuán","คำนาม (n.)","สวนสัตว์"],
+      [3,"短","duǎn","คำคุณศัพท์ (adj.)","สั้น"],
+      [3,"短裤","duǎn kù","คำนาม (n.)","กางเกงขาสั้น"],
+      [3,"段","duàn","คำลักษณนาม (mw.)","ช่วง, ตอน, ย่อหน้า"],
+      [3,"锻炼","duàn liàn","คำกริยา (v.)","ออกกำลังกาย, ฝึกฝน"],
+      [3,"对话","duì huà","คำกริยา/นาม (v./n.)","สนทนา, บทสนทนา"],
+      [3,"饿","è","คำคุณศัพท์ (adj.)","หิว"],
+      [3,"而且","ér qiě","คำสันธาน (conj.)","อีกทั้ง, ยิ่งไปกว่านั้น"],
+      [3,"耳朵","ěr duo","คำนาม (n.)","หู"],
+      [3,"耳机","ěr jī","คำนาม (n.)","หูฟัง"],
+      [3,"发","fā","คำกริยา (v.)","ส่ง (ข้อความ/อีเมล), แจก"],
+      [3,"发烧","fā shāo","คำกริยา (v.)","เป็นไข้, ตัวร้อน"],
+      [3,"发生","fā shēng","คำกริยา (v.)","เกิดขึ้น"],
+      [3,"发现","fā xiàn","คำกริยา (v.)","ค้นพบ"],
+      [3,"发展","fā zhǎn","คำกริยา/นาม (v./n.)","พัฒนา, การพัฒนา"],
+      [3,"方便","fāng biàn","คำคุณศัพท์ (adj.)","สะดวก"],
+      [3,"方便面","fāng biàn miàn","คำนาม (n.)","บะหมี่กึ่งสำเร็จรูป"],
+      [3,"方法","fāng fǎ","คำนาม (n.)","วิธีการ"],
+      [3,"方向","fāng xiàng","คำนาม (n.)","ทิศทาง"],
+      [3,"房子","fáng zi","คำนาม (n.)","บ้าน, ห้อง"],
+      [3,"放","fàng","คำกริยา (v.)","วาง, ใส่, ปล่อย"],
+      [3,"放假","fàng jià","คำกริยา (v.)","ปิดเทอม, หยุดพักผ่อน"],
+      [3,"放心","fàng xīn","คำกริยา (v.)","วางใจ, สบายใจ"],
+      [3,"放学","fàng xué","คำกริยา (v.)","เลิกเรียน (กลับบ้าน)"],
+      [3,"分开","fēn kāi","คำกริยา (v.)","แยกจากกัน, แยกออก"],
+      [3,"风","fēng","คำนาม (n.)","ลม"],
+      [3,"封","fēng","คำกริยา/ลักษณนาม (v./mw.)","ฉบับ (จดหมาย); ปิดผนึก"],
+      [3,"夫妻","fū qī","คำนาม (n.)","สามีภรรยา"],
+      [3,"服务","fú wù","คำกริยา/นาม (v./n.)","บริการ, การบริการ"],
+      [3,"附近","fù jìn","คำนาม (n.)","บริเวณใกล้เคียง, แถวนี้"],
+      [3,"复习","fù xí","คำกริยา (v.)","ทบทวนบทเรียน"],
+      [3,"该","gāi","คำกริยา (v.)","ควรจะ"],
+      [3,"干净","gān jìng","คำคุณศัพท์ (adj.)","สะอาด"],
+      [3,"感兴趣","gǎn xìng qù","คำกริยา (v.)","สนใจ, รู้สึกสนใจ"],
+      [3,"感到","gǎn dào","คำกริยา (v.)","รู้สึก"],
+      [3,"感冒","gǎn mào","คำนาม/กริยา (n./v.)","เป็นหวัด, ไข้หวัด"],
+      [3,"干","gàn / gān","คำกริยา/คุณศัพท์ (v./adj.)","ทำ, ทำงาน; แห้ง"],
+      [3,"刚","gāng","คำวิเศษณ์ (adv.)","เพิ่งจะ"],
+      [3,"刚才","gāng cái","คำนาม (n.)","เมื่อสักครู่นี้"],
+      [3,"刚刚","gāng gāng","คำวิเศษณ์ (adv.)","เพิ่งจะ...เดี๋ยวนี้เอง"],
+      [3,"高铁","gāo tiě","คำนาม (n.)","รถไฟความเร็วสูง"],
+      [3,"根据","gēn jù","คำนาม/กริยา/บุพบท (n./v./prep.)","ตาม, อ้างอิงจาก, หลักฐาน"],
+      [3,"更","gèng","คำวิเศษณ์ (adv.)","ยิ่งขึ้น, มากกว่าเดิม"],
+      [3,"公斤","gōng jīn","คำลักษณนาม (mw.)","กิโลกรัม"],
+      [3,"公园","gōng yuán","คำนาม (n.)","สวนสาธารณะ"],
+      [3,"工作日","gōng zuò rì","คำนาม (n.)","วันทำงาน"],
+      [3,"故事","gù shi","คำนาม (n.)","นิทาน, เรื่องราว"],
+      [3,"刮","guā","คำกริยา (v.)","พัด (ลม), โกน, ขูด"],
+      [3,"关","guān","คำนาม/กริยา (n./v.)","ปิด"],
+      [3,"关机","guān jī","คำกริยา (v.)","ปิดเครื่อง (มือถือ/คอมพิวเตอร์)"],
+      [3,"关系","guān xì","คำนาม/กริยา (n./v.)","ความสัมพันธ์, เกี่ยวข้อง"],
+      [3,"关心","guān xīn","คำกริยา (v.)","ใส่ใจ, ห่วงใย"],
+      [3,"关于","guān yú","คำบุพบท (prep.)","เกี่ยวกับ"],
+      [3,"关注","guān zhù","คำกริยา (v.)","ติดตาม, ให้ความสนใจ"],
+      [3,"国家","guó jiā","คำนาม (n.)","ประเทศ, ชาติ"],
+      [3,"过节","guò jié","คำกริยา (v.)","ฉลองเทศกาล"],
+      [3,"过去","guò qù","คำนาม (n.)","อดีต, ที่ผ่านมา"],
+      [3,"海","hǎi","คำนาม (n.)","ทะเล"],
+      [3,"害怕","hài pà","คำกริยา (v.)","กลัว, หวาดกลัว"],
+      [3,"好多","hǎo duō","คำบอกจำนวน (num.)","มากมาย, เยอะแยะ"],
+      [3,"好久","hǎo jiǔ","คำคุณศัพท์ (adj.)","นานมาก"],
+      [3,"好像","hǎo xiàng","คำกริยา/วิเศษณ์ (v./adv.)","ดูเหมือนว่า, ราวกับว่า"],
+      [3,"号码","hào mǎ","คำนาม (n.)","หมายเลข, เบอร์"],
+      [3,"河","hé","คำนาม (n.)","แม่น้ำ"],
+      [3,"合适","hé shì","คำคุณศัพท์ (adj.)","เหมาะสม"],
+      [3,"黑板","hēi bǎn","คำนาม (n.)","กระดานดำ"],
+      [3,"红绿灯","hóng lǜ dēng","คำนาม (n.)","สัญญาณไฟจราจร, ไฟแดง"],
+      [3,"后来","hòu lái","คำนาม (n.)","ต่อมา, ภายหลัง"],
+      [3,"后年","hòu nián","คำนาม (n.)","ปีมะรืน (อีก 2 ปีข้างหน้า)"],
+      [3,"后天","hòu tiān","คำนาม (n.)","มะรืนนี้"],
+      [3,"护照","hù zhào","คำนาม (n.)","หนังสือเดินทาง, พาสปอร์ต"],
+      [3,"花园","huā yuán","คำนาม (n.)","สวนดอกไม้"],
+      [3,"画家","huà jiā","คำนาม (n.)","จิตรกร, นักวาดภาพ"],
+      [3,"欢迎","huān yíng","คำกริยา (v.)","ยินดีต้อนรับ"],
+      [3,"还","huán / hái","คำกริยา/วิเศษณ์ (v./adv.)","คืน; ยัง"],
+      [3,"环境","huán jìng","คำนาม (n.)","สิ่งแวดล้อม, สภาพแวดล้อม"],
+      [3,"换","huàn","คำกริยา (v.)","เปลี่ยน, แลก"],
+      [3,"黄色","huáng sè","คำนาม (n.)","สีเหลือง"],
+      [3,"回答","huí dá","คำกริยา (v.)","ตอบ, ตอบคำถาม"],
+      [3,"会","huì","คำนาม (n.)","การประชุม, สมาคม"],
+      [3,"会议","huì yì","คำนาม (n.)","การประชุม"],
+      [3,"或","huò","คำวิเศษณ์/สันธาน (adv./conj.)","หรือ, อาจจะ"],
+      [3,"或者","huò zhě","คำสันธาน (conj.)","หรือ, หรือไม่ก็"],
+      [3,"鸡","jī","คำนาม (n.)","ไก่"],
+      [3,"几乎","jī hū","คำวิเศษณ์ (adv.)","เกือบจะ, แทบจะ"],
+      [3,"机会","jī huì","คำนาม (n.)","โอกาส"],
+      [3,"极","jí","คำวิเศษณ์ (adv.)","อย่างยิ่ง, ที่สุด"],
+      [3,"急","jí","คำกริยา/คุณศัพท์ (v./adj.)","รีบร้อน, ร้อนใจ, ด่วน"],
+      [3,"记","jì","คำกริยา (v.)","จำ, จดบันทึก"],
+      [3,"季","jì","คำนาม (n.)","ฤดู"],
+      [3,"季节","jì jié","คำนาม (n.)","ฤดูกาล"],
+      [3,"加","jiā","คำกริยา (v.)","บวก, เพิ่ม, ใส่เพิ่ม"],
+      [3,"假期","jià qī","คำนาม (n.)","ช่วงวันหยุด, ปิดเทอม"],
+      [3,"坚持","jiān chí","คำกริยา (v.)","ยืนหยัด, มุ่งมั่นไม่ย่อท้อ"],
+      [3,"检查","jiǎn chá","คำกริยา (v.)","ตรวจสอบ, ตรวจ"],
+      [3,"简单","jiǎn dān","คำคุณศัพท์ (adj.)","ง่าย, เรียบง่าย"],
+      [3,"检票","jiǎn piào","คำกริยา (v.)","ตรวจตั๋ว"],
+      [3,"健康","jiàn kāng","คำคุณศัพท์/นาม (adj./n.)","สุขภาพแข็งแรง, สุขภาพ"],
+      [3,"见面","jiàn miàn","คำกริยา (v.)","พบหน้า, เจอกัน"],
+      [3,"讲","jiǎng","คำกริยา (v.)","พูด, อธิบาย, เล่า"],
+      [3,"角","jiǎo","คำลักษณนาม (mw.)","เจี่ยว (หน่วยเงิน = 0.1 หยวน); มุม"],
+      [3,"脚","jiǎo","คำนาม (n.)","เท้า"],
+      [3,"接","jiē","คำกริยา (v.)","รับ (โทรศัพท์/คน), ต่อ"],
+      [3,"街","jiē","คำนาม (n.)","ถนน"],
+      [3,"节","jié","คำนาม/กริยา/ลักษณนาม (n./v./mw.)","เทศกาล; คาบเรียน, ท่อน"],
+      [3,"结婚","jié hūn","คำกริยา (v.)","แต่งงาน"],
+      [3,"节目","jié mù","คำนาม (n.)","รายการ (ทีวี/การแสดง)"],
+      [3,"节日","jié rì","คำนาม (n.)","วันเทศกาล"],
+      [3,"结束","jié shù","คำกริยา (v.)","จบสิ้น, สิ้นสุด"],
+      [3,"解决","jiě jué","คำกริยา (v.)","แก้ไข (ปัญหา)"],
+      [3,"姐妹","jiě mèi","คำนาม (n.)","พี่สาวน้องสาว"],
+      [3,"借","jiè","คำกริยา (v.)","ยืม, ให้ยืม"],
+      [3,"斤","jīn","คำลักษณนาม (mw.)","จิน (ครึ่งกิโลกรัม = 500 กรัม)"],
+      [3,"经过","jīng guò","คำนาม/กริยา (n./v.)","ผ่าน, ผ่านพ้น"],
+      [3,"经理","jīng lǐ","คำนาม (n.)","ผู้จัดการ"],
+      [3,"久","jiǔ","คำคุณศัพท์ (adj.)","นาน"],
+      [3,"酒","jiǔ","คำนาม (n.)","เหล้า, สุรา"],
+      [3,"旧","jiù","คำคุณศัพท์ (adj.)","เก่า"],
+      [3,"句","jù","คำลักษณนาม (mw.)","ประโยค"],
+      [3,"句子","jù zi","คำนาม (n.)","ประโยค"],
+      [3,"决定","jué dìng","คำนาม/กริยา (n./v.)","ตัดสินใจ, การตัดสินใจ"],
+      [3,"卡","kǎ / qiǎ","คำนาม/กริยา (n./v.)","บัตร, การ์ด; ติดขัด"],
+      [3,"开花","kāi huā","คำกริยา (v.)","ออกดอก, ดอกไม้บาน"],
+      [3,"开会","kāi huì","คำกริยา (v.)","ประชุม"],
+      [3,"开机","kāi jī","คำกริยา (v.)","เปิดเครื่อง"],
+      [3,"开心","kāi xīn","คำคุณศัพท์ (adj.)","มีความสุข, เบิกบานใจ"],
+      [3,"看来","kàn lái","คำกริยา (v.)","ดูท่าว่า, ดูเหมือนว่า"],
+      [3,"可","kě","คำวิเศษณ์/สันธาน (adv./conj.)","สามารถ, ได้, ช่าง...เหลือเกิน"],
+      [3,"渴","kě","คำคุณศัพท์ (adj.)","กระหายน้ำ, หิวน้ำ"],
+      [3,"可爱","kě ài","คำคุณศัพท์ (adj.)","น่ารัก"],
+      [3,"可是","kě shì","คำสันธาน (conj.)","แต่, ทว่า"],
+      [3,"刻","kè","คำกริยา/ลักษณนาม (v./mw.)","15 นาที (1 เค่อ); แกะสลัก"],
+      [3,"课本","kè běn","คำนาม (n.)","หนังสือเรียน, ตำราเรียน"],
+      [3,"客人","kè rén","คำนาม (n.)","แขก, ลูกค้า"],
+      [3,"课文","kè wén","คำนาม (n.)","บทเรียน (เนื้อหาในหนังสือ)"],
+      [3,"空调","kōng tiáo","คำนาม (n.)","เครื่องปรับอากาศ, แอร์"],
+      [3,"哭","kū","คำกริยา (v.)","ร้องไห้"],
+      [3,"筷子","kuài zi","คำนาม (n.)","ตะเกียบ"],
+      [3,"矿泉水","kuàng quán shuǐ","คำนาม (n.)","น้ำแร่"],
+      [3,"来自","lái zì","คำกริยา (v.)","มาจาก"],
+      [3,"蓝","lán","คำคุณศัพท์ (adj.)","สีน้ำเงิน, สีฟ้า"],
+      [3,"老","lǎo","คำคุณศัพท์/วิเศษณ์/อุปสรรค (adj./adv./pref.)","แก่, เก่า; เสมอ"],
+      [3,"老人","lǎo rén","คำนาม (n.)","คนชรา, ผู้สูงอายุ"],
+      [3,"离开","lí kāi","คำกริยา (v.)","จากไป, ออกจาก"],
+      [3,"礼物","lǐ wù","คำนาม (n.)","ของขวัญ"],
+      [3,"历史","lì shǐ","คำนาม (n.)","ประวัติศาสตร์"],
+      [3,"脸","liǎn","คำนาม (n.)","ใบหน้า, หน้า"],
+      [3,"练","liàn","คำกริยา (v.)","ฝึก, ฝึกซ้อม"],
+      [3,"练习","liàn xí","คำนาม/กริยา (n./v.)","ฝึกหัด, แบบฝึกหัด"],
+      [3,"凉快","liáng kuai","คำคุณศัพท์ (adj.)","เย็นสบาย"],
+      [3,"辆","liàng","คำลักษณนาม (mw.)","คัน (รถ)"],
+      [3,"聊","liáo","คำกริยา (v.)","คุย, สนทนา"],
+      [3,"聊天儿","liáo tiānr","คำกริยา (v.)","คุยเล่น, สนทนา"],
+      [3,"了解","liǎo jiě","คำกริยา (v.)","เข้าใจ, รู้จักดี"],
+      [3,"邻居","lín jū","คำนาม (n.)","เพื่อนบ้าน"],
+      [3,"留学","liú xué","คำกริยา (v.)","เรียนต่อต่างประเทศ"],
+      [3,"留学生","liú xué shēng","คำนาม (n.)","นักเรียนต่างชาติ"],
+      [3,"楼梯","lóu tī","คำนาม (n.)","บันได"],
+      [3,"路边","lù biān","คำนาม (n.)","ริมถนน, ข้างทาง"],
+      [3,"路口","lù kǒu","คำนาม (n.)","ทางแยก, ปากซอย"],
+      [3,"马","mǎ","คำนาม (n.)","ม้า"],
+      [3,"马路","mǎ lù","คำนาม (n.)","ถนน"],
+      [3,"马上","mǎ shàng","คำวิเศษณ์ (adv.)","ทันที, เดี๋ยวนี้"],
+      [3,"满意","mǎn yì","คำกริยา/คุณศัพท์ (v./adj.)","พอใจ, พึงพอใจ"],
+      [3,"毛","máo","คำนาม/ลักษณนาม (n./mw.)","ขน, ผม; เหมา (0.1 หยวน)"],
+      [3,"米","mǐ","คำลักษณนาม/นาม (mw./n.)","เมตร; ข้าวสาร"],
+      [3,"面前","miàn qián","คำนาม (n.)","ต่อหน้า, เบื้องหน้า"],
+      [3,"明白","míng bai","คำกริยา/คุณศัพท์ (v./adj.)","เข้าใจ, ชัดเจน"],
+      [3,"名单","míng dān","คำนาม (n.)","รายชื่อ"],
+      [3,"名人","míng rén","คำนาม (n.)","บุคคลที่มีชื่อเสียง, คนดัง"],
+      [3,"南","nán","คำนาม (n.)","ทิศใต้"],
+      [3,"难","nán","คำกริยา/คุณศัพท์ (v./adj.)","ยาก"],
+      [3,"南方","nán fāng","คำนาม (n.)","ภาคใต้, ทางใต้"],
+      [3,"难过","nán guò","คำคุณศัพท์ (adj.)","เสียใจ, เศร้าใจ"],
+      [3,"难看","nán kàn","คำคุณศัพท์ (adj.)","น่าเกลียด, ดูไม่สวย"],
+      [3,"男人","nán rén","คำนาม (n.)","ผู้ชาย"],
+      [3,"男生","nán shēng","คำนาม (n.)","นักเรียนชาย, ผู้ชาย"],
+      [3,"难题","nán tí","คำนาม (n.)","โจทย์ยาก, ปัญหายาก"],
+      [3,"难听","nán tīng","คำคุณศัพท์ (adj.)","ไม่ไพเราะ, ระคายหู"],
+      [3,"年级","nián jí","คำนาม (n.)","ชั้นปี (การศึกษา)"],
+      [3,"年轻","nián qīng","คำคุณศัพท์ (adj.)","หนุ่มสาว, อายุน้อย"],
+      [3,"牛","niú","คำนาม/คุณศัพท์ (n./adj.)","วัว; เจ๋ง, เก่ง"],
+      [3,"努力","nǔ lì","คำกริยา/คุณศัพท์ (v./adj.)","ขยัน, พยายาม"],
+      [3,"女人","nǚ rén","คำนาม (n.)","ผู้หญิง"],
+      [3,"女生","nǚ shēng","คำนาม (n.)","นักเรียนหญิง, ผู้หญิง"],
+      [3,"爬","pá","คำกริยา (v.)","ปีน, คลาน"],
+      [3,"怕","pà","คำกริยา/วิเศษณ์ (v./adv.)","กลัว, เกรงว่า"],
+      [3,"拍照","pāi zhào","คำกริยา (v.)","ถ่ายรูป"],
+      [3,"盘子","pán zi","คำนาม (n.)","จาน, ถาด"],
+      [3,"胖","pàng","คำคุณศัพท์ (adj.)","อ้วน"],
+      [3,"啤酒","pí jiǔ","คำนาม (n.)","เบียร์"],
+      [3,"平时","píng shí","คำนาม (n.)","ยามปกติ, เวลาปกติ"],
+      [3,"瓶子","píng zi","คำนาม (n.)","ขวด"],
+      [3,"骑","qí","คำกริยา (v.)","ขี่ (จักรยาน/ม้า)"],
+      [3,"奇怪","qí guài","คำคุณศัพท์ (adj.)","แปลก, ประหลาด"],
+      [3,"其实","qí shí","คำวิเศษณ์ (adv.)","ที่จริงแล้ว, อันที่จริง"],
+      [3,"其他","qí tā","คำสรรพนาม (pron.)","อื่นๆ"],
+      [3,"起","qǐ","คำกริยา/ลักษณนาม (v./mw.)","ลุก, ขึ้น, เริ่ม"],
+      [3,"起飞","qǐ fēi","คำกริยา (v.)","เครื่องบินขึ้นบิน"],
+      [3,"汽车","qì chē","คำนาม (n.)","รถยนต์"],
+      [3,"铅笔","qiān bǐ","คำนาม (n.)","ดินสอ"],
+      [3,"前年","qián nián","คำนาม (n.)","ปีก่อนโน้น (2 ปีที่แล้ว)"],
+      [3,"前天","qián tiān","คำนาม (n.)","เมื่อวานซืน"],
+      [3,"清楚","qīng chu","คำกริยา/คุณศัพท์ (v./adj.)","ชัดเจน, เข้าใจแจ่มแจ้ง"],
+      [3,"请假","qǐng jià","คำกริยา (v.)","ลางาน, ลาหยุด"],
+      [3,"请客","qǐng kè","คำกริยา (v.)","เลี้ยงข้าว, เลี้ยงรับรอง"],
+      [3,"秋天","qiū tiān","คำนาม (n.)","ฤดูใบไม้ร่วง"],
+      [3,"球场","qiú chǎng","คำนาม (n.)","สนามกีฬา, สนามบอล"],
+      [3,"裙子","qún zi","คำนาม (n.)","กระโปรง"],
+      [3,"然后","rán hòu","คำสันธาน (conj.)","จากนั้น, แล้วก็"],
+      [3,"热情","rè qíng","คำคุณศัพท์ (adj.)","กระตือรือร้น, มีอัธยาศัยไมตรี"],
+      [3,"认得","rèn de","คำกริยา (v.)","รู้จัก, จำได้"],
+      [3,"认为","rèn wéi","คำกริยา (v.)","คิดว่า, เห็นว่า"],
+      [3,"认真","rèn zhēn","คำคุณศัพท์ (adj.)","ตั้งใจ, จริงจัง"],
+      [3,"容易","róng yì","คำคุณศัพท์ (adj.)","ง่าย"],
+      [3,"如果","rú guǒ","คำสันธาน (conj.)","ถ้า, หากว่า"],
+      [3,"伞","sǎn","คำนาม (n.)","ร่ม"],
+      [3,"扫","sǎo","คำกริยา (v.)","กวาด"],
+      [3,"沙发","shā fā","คำนาม (n.)","โซฟา"],
+      [3,"山","shān","คำนาม (n.)","ภูเขา"],
+      [3,"上衣","shàng yī","คำนาม (n.)","เสื้อ (ท่อนบน)"],
+      [3,"勺子","sháo zi","คำนาม (n.)","ช้อน, ทัพพี"],
+      [3,"身边","shēn biān","คำนาม (n.)","ข้างกาย, รอบตัว"],
+      [3,"身高","shēn gāo","คำนาม (n.)","ส่วนสูง"],
+      [3,"声","shēng","คำนาม/ลักษณนาม (n./mw.)","เสียง"],
+      [3,"生活","shēng huó","คำนาม/กริยา (n./v.)","ชีวิต, การใช้ชีวิต"],
+      [3,"生气","shēng qì","คำกริยา (v.)","โกรธ"],
+      [3,"声音","shēng yīn","คำนาม (n.)","เสียง"],
+      [3,"市","shì","คำนาม (n.)","เมือง, เทศบาล, ตลาด"],
+      [3,"试","shì","คำกริยา (v.)","ลอง, ทดสอบ"],
+      [3,"室","shì","คำนาม (n.)","ห้อง"],
+      [3,"世界","shì jiè","คำนาม (n.)","โลก"],
+      [3,"收","shōu","คำกริยา (v.)","รับ, เก็บ"],
+      [3,"收到","shōu dào","คำกริยา (v.)","ได้รับ"],
+      [3,"受","shòu","คำกริยา (v.)","ได้รับ, ทนรับ"],
+      [3,"瘦","shòu","คำคุณศัพท์ (adj.)","ผอม"],
+      [3,"受到","shòu dào","คำกริยา (v.)","ได้รับ (การต้อนรับ/ผลกระทบ)"],
+      [3,"叔叔","shū shu","คำนาม (n.)","อา (น้องชายของพ่อ), น้าผู้ชาย"],
+      [3,"树","shù","คำนาม (n.)","ต้นไม้"],
+      [3,"数学","shù xué","คำนาม (n.)","คณิตศาสตร์"],
+      [3,"刷","shuā","คำกริยา (v.)","แปรง, ขัด, รูด (บัตร)"],
+      [3,"双","shuāng","คำลักษณนาม (mw.)","คู่ (รองเท้า/ตะเกียบ/ถุงเท้า)"],
+      [3,"水平","shuǐ píng","คำนาม (n.)","ระดับ, มาตรฐาน"],
+      [3,"司机","sī jī","คำนาม (n.)","คนขับรถ"],
+      [3,"四季","sì jì","คำนาม (n.)","สี่ฤดู"],
+      [3,"太阳","tài yáng","คำนาม (n.)","ดวงอาทิตย์, พระอาทิตย์"],
+      [3,"糖","táng","คำนาม (n.)","น้ำตาล, ลูกอม"],
+      [3,"特别","tè bié","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","พิเศษ, โดยเฉพาะอย่างยิ่ง"],
+      [3,"提高","tí gāo","คำกริยา (v.)","ยกระดับ, ทำให้สูงขึ้น"],
+      [3,"体育","tǐ yù","คำนาม (n.)","พลศึกษา, กีฬา"],
+      [3,"体育馆","tǐ yù guǎn","คำนาม (n.)","โรงยิม, สนามกีฬาในร่ม"],
+      [3,"甜","tián","คำคุณศัพท์ (adj.)","หวาน"],
+      [3,"跳","tiào","คำกริยา (v.)","กระโดด"],
+      [3,"听说","tīng shuō","คำกริยา (v.)","ได้ยินมาว่า, ได้ข่าวว่า"],
+      [3,"挺","tǐng","คำกริยา/วิเศษณ์ (v./adv.)","ค่อนข้าง, มาก; ยืดตรง"],
+      [3,"同事","tóng shì","คำนาม (n.)","เพื่อนร่วมงาน"],
+      [3,"同意","tóng yì","คำกริยา (v.)","เห็นด้วย, ยินยอม"],
+      [3,"头发","tóu fa","คำนาม (n.)","เส้นผม, ผม"],
+      [3,"突然","tū rán","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","กะทันหัน, ทันใดนั้น"],
+      [3,"图书馆","tú shū guǎn","คำนาม (n.)","ห้องสมุด"],
+      [3,"腿","tuǐ","คำนาม (n.)","ขา"],
+      [3,"外地","wài dì","คำนาม (n.)","ต่างถิ่น, ต่างจังหวัด"],
+      [3,"外卖","wài mài","คำนาม/กริยา (n./v.)","อาหารเดลิเวอรี่, สั่งอาหารกลับบ้าน"],
+      [3,"外语","wài yǔ","คำนาม (n.)","ภาษาต่างประเทศ"],
+      [3,"完成","wán chéng","คำกริยา (v.)","ทำสำเร็จ, เสร็จสมบูรณ์"],
+      [3,"碗","wǎn","คำนาม/ลักษณนาม (n./mw.)","ชาม, ถ้วย"],
+      [3,"晚点","wǎn diǎn","คำกริยา (v.)","ล่าช้า, ดีเลย์ (รถไฟ/เครื่องบิน)"],
+      [3,"晚会","wǎn huì","คำนาม (n.)","งานเลี้ยงภาคค่ำ, งานราตรี"],
+      [3,"网球","wǎng qiú","คำนาม (n.)","เทนนิส"],
+      [3,"网站","wǎng zhàn","คำนาม (n.)","เว็บไซต์"],
+      [3,"忘记","wàng jì","คำกริยา (v.)","ลืม"],
+      [3,"为","wèi / wéi","คำบุพบท/กริยา (prep./v.)","เพื่อ, สำหรับ; เป็น"],
+      [3,"为了","wèi le","คำบุพบท (prep.)","เพื่อที่จะ"],
+      [3,"卫生间","wèi shēng jiān","คำนาม (n.)","ห้องน้ำ"],
+      [3,"文化","wén huà","คำนาม (n.)","วัฒนธรรม"],
+      [3,"屋子","wū zi","คำนาม (n.)","ห้อง"],
+      [3,"西","xī","คำนาม (n.)","ทิศตะวันตก"],
+      [3,"西北","xī běi","คำนาม (n.)","ทิศตะวันตกเฉียงเหนือ"],
+      [3,"西方","xī fāng","คำนาม (n.)","ทางตะวันตก, ชาติตะวันตก"],
+      [3,"西瓜","xī guā","คำนาม (n.)","แตงโม"],
+      [3,"西南","xī nán","คำนาม (n.)","ทิศตะวันตกเฉียงใต้"],
+      [3,"习惯","xí guàn","คำนาม/กริยา (n./v.)","ความเคยชิน, นิสัย, เคยชิน"],
+      [3,"喜爱","xǐ ài","คำกริยา (v.)","ชื่นชอบ, รักใคร่"],
+      [3,"洗衣机","xǐ yī jī","คำนาม (n.)","เครื่องซักผ้า"],
+      [3,"洗澡","xǐ zǎo","คำกริยา (v.)","อาบน้ำ"],
+      [3,"夏天","xià tiān","คำนาม (n.)","ฤดูร้อน"],
+      [3,"先","xiān","คำวิเศษณ์ (adv.)","ก่อน"],
+      [3,"香蕉","xiāng jiāo","คำนาม (n.)","กล้วย"],
+      [3,"相信","xiāng xìn","คำกริยา (v.)","เชื่อ, เชื่อมั่น"],
+      [3,"箱子","xiāng zi","คำนาม (n.)","กระเป๋าเดินทาง, กล่อง, ลัง"],
+      [3,"向","xiàng","คำกริยา/บุพบท (v./prep.)","ไปยัง, หันไปทาง"],
+      [3,"像","xiàng","คำนาม/กริยา/วิเศษณ์ (n./v./adv.)","เหมือน, คล้าย; รูปภาพ"],
+      [3,"相机","xiàng jī","คำนาม (n.)","กล้องถ่ายรูป"],
+      [3,"小区","xiǎo qū","คำนาม (n.)","หมู่บ้านจัดสรร, ชุมชนที่พักอาศัย"],
+      [3,"小心","xiǎo xīn","คำกริยา/คุณศัพท์ (v./adj.)","ระมัดระวัง"],
+      [3,"校园","xiào yuán","คำนาม (n.)","วิทยาเขต, บริเวณโรงเรียน/มหาวิทยาลัย"],
+      [3,"校长","xiào zhǎng","คำนาม (n.)","ผู้อำนวยการโรงเรียน, อธิการบดี"],
+      [3,"鞋","xié","คำนาม (n.)","รองเท้า"],
+      [3,"心里","xīn lǐ","คำนาม (n.)","ในใจ"],
+      [3,"新年","xīn nián","คำนาม (n.)","ปีใหม่"],
+      [3,"新闻","xīn wén","คำนาม (n.)","ข่าว"],
+      [3,"新鲜","xīn xiān","คำคุณศัพท์ (adj.)","สด, ใหม่"],
+      [3,"信","xìn","คำนาม/กริยา (n./v.)","จดหมาย; เชื่อ"],
+      [3,"信用卡","xìn yòng kǎ","คำนาม (n.)","บัตรเครดิต"],
+      [3,"行","xíng / háng","คำกริยา/คุณศัพท์/นาม (v./adj./n.)","ได้, ตกลง, ใช้ได้; แถว, อาชีพ"],
+      [3,"行李","xíng li","คำนาม (n.)","สัมภาระ, กระเป๋าเดินทาง"],
+      [3,"兴趣","xìng qù","คำนาม (n.)","ความสนใจ"],
+      [3,"休假","xiū jià","คำกริยา (v.)","ลาพักร้อน, หยุดพักผ่อน"],
+      [3,"需要","xū yào","คำนาม/กริยา (n./v.)","ต้องการ, ความจำเป็น"],
+      [3,"选","xuǎn","คำกริยา (v.)","เลือก"],
+      [3,"选择","xuǎn zé","คำกริยา/นาม (v./n.)","เลือก, ทางเลือก"],
+      [3,"学期","xué qī","คำนาม (n.)","ภาคเรียน, เทอม"],
+      [3,"牙","yá","คำนาม (n.)","ฟัน"],
+      [3,"牙刷","yá shuā","คำนาม (n.)","แปรงสีฟัน"],
+      [3,"羊","yáng","คำนาม (n.)","แกะ, แพะ"],
+      [3,"养","yǎng","คำกริยา (v.)","เลี้ยง, เลี้ยงดู"],
+      [3,"要求","yāo qiú","คำนาม/กริยา (n./v.)","ข้อเรียกร้อง, เรียกร้อง"],
+      [3,"页","yè","คำลักษณนาม (mw.)","หน้า (หนังสือ/กระดาษ)"],
+      [3,"一定","yí dìng","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","แน่นอน, ต้อง...อย่างแน่นอน"],
+      [3,"一共","yí gòng","คำวิเศษณ์ (adv.)","ทั้งหมดรวมกัน"],
+      [3,"一块儿","yí kuàir","คำนาม/วิเศษณ์ (n./adv.)","ด้วยกัน, ที่เดียวกัน"],
+      [3,"一样","yí yàng","คำคุณศัพท์ (adj.)","เหมือนกัน"],
+      [3,"以后","yǐ hòu","คำนาม (n.)","หลังจากนั้น, ต่อไป"],
+      [3,"以前","yǐ qián","คำนาม (n.)","เมื่อก่อน, ก่อนหน้านี้"],
+      [3,"以上","yǐ shàng","คำนาม (n.)","ขึ้นไป, ข้างต้น"],
+      [3,"以外","yǐ wài","คำนาม (n.)","นอกจาก, ภายนอก"],
+      [3,"以为","yǐ wéi","คำกริยา (v.)","นึกว่า, คิดว่า (มักเข้าใจผิด)"],
+      [3,"以下","yǐ xià","คำนาม (n.)","ลงมา, ข้างล่างนี้"],
+      [3,"一般","yì bān","คำคุณศัพท์ (adj.)","ทั่วไป, ธรรมดา"],
+      [3,"一边","yì biān","คำวิเศษณ์ (adv.)","ไปพร้อมๆ กัน (ทำสองอย่างพร้อมกัน)"],
+      [3,"一直","yì zhí","คำวิเศษณ์ (adv.)","ตรงไป, ตลอดมา"],
+      [3,"音乐","yīn yuè","คำนาม (n.)","ดนตรี, เพลง"],
+      [3,"银行","yín háng","คำนาม (n.)","ธนาคาร"],
+      [3,"银行卡","yín háng kǎ","คำนาม (n.)","บัตรเอทีเอ็ม, บัตรธนาคาร"],
+      [3,"饮料","yǐn liào","คำนาม (n.)","เครื่องดื่ม"],
+      [3,"应该","yīng gāi","คำกริยา (v.)","ควรจะ"],
+      [3,"影响","yǐng xiǎng","คำนาม/กริยา (n./v.)","อิทธิพล, ส่งผลกระทบ"],
+      [3,"用","yòng","คำกริยา (v.)","ใช้"],
+      [3,"邮件","yóu jiàn","คำนาม (n.)","อีเมล, จดหมาย"],
+      [3,"游客","yóu kè","คำนาม (n.)","นักท่องเที่ยว"],
+      [3,"游戏","yóu xì","คำนาม (n.)","เกม"],
+      [3,"邮箱","yóu xiāng","คำนาม (n.)","กล่องจดหมาย, อีเมล"],
+      [3,"有关","yǒu guān","คำกริยา/บุพบท (v./prep.)","เกี่ยวข้องกับ"],
+      [3,"有名","yǒu míng","คำคุณศัพท์ (adj.)","มีชื่อเสียง"],
+      [3,"有用","yǒu yòng","คำคุณศัพท์ (adj.)","มีประโยชน์"],
+      [3,"又","yòu","คำวิเศษณ์ (adv.)","อีกแล้ว (เกิดซ้ำในอดีต)"],
+      [3,"羽毛球","yǔ máo qiú","คำนาม (n.)","แบดมินตัน"],
+      [3,"语言","yǔ yán","คำนาม (n.)","ภาษา"],
+      [3,"雨衣","yǔ yī","คำนาม (n.)","เสื้อกันฝน"],
+      [3,"遇到","yù dào","คำกริยา (v.)","พบเจอ, เผชิญกับ"],
+      [3,"遇见","yù jiàn","คำกริยา (v.)","พบเจอ (โดยบังเอิญ)"],
+      [3,"园","yuán","คำนาม (n.)","สวน"],
+      [3,"员","yuán","คำเสริมท้าย (suf.)","พนักงาน, สมาชิก, เจ้าหน้าที่"],
+      [3,"愿意","yuàn yì","คำกริยา (v.)","ยินดี, เต็มใจ"],
+      [3,"越","yuè","คำวิเศษณ์ (adv.)","ยิ่ง...ยิ่ง..."],
+      [3,"月亮","yuè liang","คำนาม (n.)","ดวงจันทร์, พระจันทร์"],
+      [3,"运动会","yùn dòng huì","คำนาม (n.)","งานกีฬาสี, การแข่งขันกีฬา"],
+      [3,"运动员","yùn dòng yuán","คำนาม (n.)","นักกีฬา"],
+      [3,"咱们","zán men","คำสรรพนาม (pron.)","พวกเรา (รวมผู้ฟังด้วย)"],
+      [3,"脏","zāng","คำคุณศัพท์ (adj.)","สกปรก"],
+      [3,"怎么办","zěn me bàn","วลี (phr.)","ทำอย่างไรดี"],
+      [3,"怎样","zěn yàng","คำสรรพนาม (pron.)","อย่างไร"],
+      [3,"站","zhàn","คำกริยา (v.)","ยืน"],
+      [3,"张","zhāng","คำกริยา/ลักษณนาม (v./mw.)","แผ่น, ใบ, ตัว (โต๊ะ/เตียง); กางออก"],
+      [3,"长","zhǎng / cháng","คำกริยา/คุณศัพท์ (v./adj.)","เติบโต, งอก; ยาว"],
+      [3,"着急","zháo jí","คำคุณศัพท์ (adj.)","ร้อนใจ, กังวลใจ"],
+      [3,"照","zhào","คำกริยา (v.)","ถ่าย (รูป), ส่อง"],
+      [3,"照顾","zhào gù","คำกริยา (v.)","ดูแล, เอาใจใส่"],
+      [3,"照片","zhào piàn","คำนาม (n.)","รูปถ่าย, ภาพถ่าย"],
+      [3,"照相","zhào xiàng","คำกริยา (v.)","ถ่ายรูป"],
+      [3,"直到","zhí dào","คำกริยา/บุพบท (v./prep.)","จนกระทั่ง"],
+      [3,"只","zhǐ / zhī","คำวิเศษณ์/ลักษณนาม (adv./mw.)","เพียง, แค่; ตัว"],
+      [3,"纸","zhǐ","คำนาม (n.)","กระดาษ"],
+      [3,"只能","zhǐ néng","คำวิเศษณ์ (adv.)","ทำได้เพียง, ได้แค่"],
+      [3,"只是","zhǐ shì","คำวิเศษณ์/สันธาน (adv./conj.)","เพียงแค่, แค่...เท่านั้น"],
+      [3,"只要","zhǐ yào","คำสันธาน (conj.)","ขอเพียงแค่"],
+      [3,"只有","zhǐ yǒu","คำสันธาน (conj.)","มีเพียง...เท่านั้น"],
+      [3,"中","zhōng / zhòng","คำนาม/กริยา (n./v.)","กลาง, ระหว่าง; ถูกเป้า"],
+      [3,"中间","zhōng jiān","คำนาม (n.)","ตรงกลาง, ระหว่างกลาง"],
+      [3,"终于","zhōng yú","คำวิเศษณ์ (adv.)","ในที่สุด"],
+      [3,"种","zhǒng / zhòng","คำลักษณนาม/กริยา (mw./v.)","ชนิด, ประเภท; ปลูก"],
+      [3,"重要","zhòng yào","คำคุณศัพท์ (adj.)","สำคัญ"],
+      [3,"周末","zhōu mò","คำนาม (n.)","สุดสัปดาห์, วันเสาร์-อาทิตย์"],
+      [3,"主要","zhǔ yào","คำคุณศัพท์ (adj.)","หลัก, สำคัญ"],
+      [3,"注意","zhù yì","คำกริยา (v.)","ระวัง, เอาใจใส่, สังเกต"],
+      [3,"住院","zhù yuàn","คำกริยา (v.)","นอนโรงพยาบาล, แอดมิต"],
+      [3,"字典","zì diǎn","คำนาม (n.)","พจนานุกรม (อักษร)"],
+      [3,"自行车","zì xíng chē","คำนาม (n.)","รถจักรยาน"],
+      [3,"子","zi","คำเสริมท้าย (suf.)","คำลงท้ายคำนาม; ลูก, เมล็ด"],
+      [3,"总","zǒng","คำกริยา/คุณศัพท์/วิเศษณ์ (v./adj./adv.)","รวม, ทั้งหมด, มักจะ"],
+      [3,"总是","zǒng shì","คำวิเศษณ์ (adv.)","มักจะ...เสมอ"],
+      [3,"嘴","zuǐ","คำนาม (n.)","ปาก"],
+      [3,"最好","zuì hǎo","คำวิเศษณ์ (adv.)","ดีที่สุด, ทางที่ดีควร..."],
+      [3,"最后","zuì hòu","คำนาม (n.)","สุดท้าย, ท้ายที่สุด"],
+      [3,"最近","zuì jìn","คำนาม (n.)","ช่วงนี้, เร็วๆ นี้"],
+      [3,"做客","zuò kè","คำกริยา (v.)","ไปเป็นแขก, ไปเยี่ยมบ้าน"],
+      [3,"作业","zuò yè","คำนาม (n.)","การบ้าน"],
+
+      // ==================== HSK 3.0 LEVEL 4 (1,000 ENTRIES) ====================
+      [4,"啊","ā / a","คำอุทาน/คำช่วย (interj./part.)","อ้า, โอ้, นะ, สิ"],
+      [4,"爱情","ài qíng","คำนาม (n.)","ความรัก (เชิงชู้สาว)"],
+      [4,"爱心","ài xīn","คำนาม (n.)","ความเมตตา, ความเอื้ออาทร, น้ำใจ"],
+      [4,"安检","ān jiǎn","คำกริยา (v.)","ตรวจความปลอดภัย (สนามบิน/รถไฟ)"],
+      [4,"安排","ān pái","คำกริยา (v.)","จัดแจง, วางแผน, กำหนดการ"],
+      [4,"按","àn","คำกริยา/บุพบท (v./prep.)","กด, ตาม, ยึดตาม"],
+      [4,"按时","àn shí","คำวิเศษณ์ (adv.)","ตรงเวลา, ตามเวลา"],
+      [4,"按照","àn zhào","คำบุพบท (prep.)","ตาม, อิงตาม, โดยอาศัย"],
+      [4,"白酒","bái jiǔ","คำนาม (n.)","เหล้าขาวจีน"],
+      [4,"办公","bàn gōng","คำกริยา (v.)","ทำงานสำนักงาน, ปฏิบัติงาน"],
+      [4,"办理","bàn lǐ","คำกริยา (v.)","จัดการ, ดำเนินการ, ทำเรื่อง"],
+      [4,"办事","bàn shì","คำกริยา (v.)","ทำธุระ, ปฏิบัติงาน"],
+      [4,"棒","bàng","คำนาม/คุณศัพท์ (n./adj.)","ยอดเยี่ยม, เก่งมาก; ไม้กระบอง"],
+      [4,"保护","bǎo hù","คำกริยา (v.)","ปกป้อง, คุ้มครอง, อนุรักษ์"],
+      [4,"保证","bǎo zhèng","คำนาม/กริยา (n./v.)","รับประกัน, รับรอง, คำมั่นสัญญา"],
+      [4,"抱","bào","คำกริยา (v.)","กอด, อุ้ม"],
+      [4,"报考","bào kǎo","คำกริยา (v.)","สมัครสอบ"],
+      [4,"报名","bào míng","คำกริยา (v.)","ลงทะเบียน, สมัคร"],
+      [4,"抱歉","bào qiàn","คำคุณศัพท์/กริยา (adj./v.)","ขอโทษ, เสียใจ, รู้สึกผิด"],
+      [4,"背","bēi / bèi","คำกริยา/นาม (v./n.)","แบก, สะพาย; แผ่นหลัง, ท่องจำ"],
+      [4,"背包","bēi bāo","คำนาม (n.)","กระเป๋าเป้"],
+      [4,"北部","běi bù","คำนาม (n.)","ภาคเหนือ, ตอนเหนือ"],
+      [4,"倍","bèi","คำลักษณนาม (mw.)","เท่า, ทวีคูณ"],
+      [4,"本科","běn kē","คำนาม (n.)","ระดับปริญญาตรี"],
+      [4,"本来","běn lái","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","แต่เดิม, เดิมที, ที่จริงแล้ว"],
+      [4,"笨","bèn","คำคุณศัพท์ (adj.)","โง่, ทึ่ม, ซุ่มซ่าม"],
+      [4,"鼻子","bí zi","คำนาม (n.)","จมูก"],
+      [4,"笔试","bǐ shì","คำกริยา/นาม (v./n.)","สอบข้อเขียน"],
+      [4,"毕业","bì yè","คำกริยา (v.)","จบการศึกษา, สำเร็จการศึกษา"],
+      [4,"毕业生","bì yè shēng","คำนาม (n.)","ผู้สำเร็จการศึกษา, บัณฑิตจบใหม่"],
+      [4,"便于","biàn yú","คำกริยา (v.)","สะดวกต่อ, ง่ายต่อการ"],
+      [4,"标准","biāo zhǔn","คำนาม/คุณศัพท์ (n./adj.)","มาตรฐาน, ได้มาตรฐาน"],
+      [4,"表","biǎo","คำนาม/กริยา (n./v.)","ตาราง, นาฬิกาข้อมือ; แสดงออก"],
+      [4,"表格","biǎo gé","คำนาม (n.)","แบบฟอร์ม, ตาราง"],
+      [4,"表示","biǎo shì","คำกริยา (v.)","แสดงออก, แสดงถึง, บ่งบอก"],
+      [4,"表现","biǎo xiàn","คำกริยา/นาม (v./n.)","แสดงออก, ผลงาน, พฤติกรรม"],
+      [4,"表扬","biǎo yáng","คำกริยา (v.)","ชมเชย, ยกย่อง"],
+      [4,"饼干","bǐng gān","คำนาม (n.)","บิสกิต, คุกกี้"],
+      [4,"并","bìng","คำกริยา/วิเศษณ์/สันธาน (v./adv./conj.)","รวมกัน; และ, ทั้งยัง; (ไม่)...เลย"],
+      [4,"并且","bìng qiě","คำสันธาน (conj.)","และ, อีกทั้ง, ยิ่งไปกว่านั้น"],
+      [4,"播放","bō fàng","คำกริยา (v.)","ออกอากาศ, เล่น (วิดีโอ/เพลง)"],
+      [4,"博士","bó shì","คำนาม (n.)","ดุษฎีบัณฑิต, ปริญญาเอก"],
+      [4,"不必","bú bì","คำวิเศษณ์ (adv.)","ไม่จำเป็นต้อง"],
+      [4,"不便","bú biàn","คำคุณศัพท์ (adj.)","ไม่สะดวก"],
+      [4,"不断","bú duàn","คำวิเศษณ์ (adv.)","อย่างต่อเนื่อง, ไม่ขาดสาย"],
+      [4,"不够","bú gòu","คำกริยา/วิเศษณ์ (v./adv.)","ไม่พอ, ไม่เพียงพอ"],
+      [4,"不过","bú guò","คำสันธาน/วิเศษณ์ (conj./adv.)","แต่ว่า, อย่างไรก็ตาม, เพียงแค่"],
+      [4,"不论","bú lùn","คำสันธาน (conj.)","ไม่ว่า (จะ...ก็ตาม)"],
+      [4,"步","bù","คำนาม/ลักษณนาม (n./mw.)","ก้าว, ขั้นตอน"],
+      [4,"部","bù","คำนาม/ลักษณนาม (n./mw.)","ส่วน, ฝ่าย, กระทรวง; เรื่อง/เครื่อง"],
+      [4,"不得不","bù dé bù","คำวิเศษณ์ (adv.)","จำเป็นต้อง, หลีกเลี่ยงไม่ได้ที่จะ"],
+      [4,"部分","bù fen","คำนาม (n.)","ส่วน, บางส่วน"],
+      [4,"不管","bù guǎn","คำสันธาน (conj.)","ไม่ว่า, โดยไม่คำนึงถึง"],
+      [4,"不光","bù guāng","คำสันธาน/วิเศษณ์ (conj./adv.)","ไม่เพียงแค่, ไม่ใช่แค่"],
+      [4,"不仅","bù jǐn","คำสันธาน (conj.)","ไม่เพียงแต่"],
+      [4,"不满","bù mǎn","คำคุณศัพท์ (adj.)","ไม่พอใจ, ขุ่นเคือง"],
+      [4,"部门","bù mén","คำนาม (n.)","แผนก, ฝ่าย, หน่วยงาน"],
+      [4,"不如","bù rú","คำกริยา (v.)","สู้...ไม่ได้, มิสู้...ดีกว่า"],
+      [4,"擦","cā","คำกริยา (v.)","เช็ด, ถู, ลบ"],
+      [4,"猜","cāi","คำกริยา (v.)","เดา, คาดเดา"],
+      [4,"材料","cái liào","คำนาม (n.)","วัสดุ, วัตถุดิบ, เอกสารข้อมูล"],
+      [4,"参观","cān guān","คำกริยา (v.)","เยี่ยมชม, เข้าชม (สถานที่)"],
+      [4,"参赛","cān sài","คำกริยา (v.)","เข้าร่วมการแข่งขัน"],
+      [4,"餐厅","cān tīng","คำนาม (n.)","ห้องอาหาร, ร้านอาหาร, โรงอาหาร"],
+      [4,"操场","cāo chǎng","คำนาม (n.)","สนามกีฬา, ลานฝึก"],
+      [4,"厕所","cè suǒ","คำนาม (n.)","ห้องน้ำ, สุขา"],
+      [4,"查看","chá kàn","คำกริยา (v.)","ตรวจสอบ, เปิดดู"],
+      [4,"茶叶","chá yè","คำนาม (n.)","ใบชา"],
+      [4,"查找","chá zhǎo","คำกริยา (v.)","ค้นหา, สืบค้น"],
+      [4,"差点儿","chà diǎnr","คำวิเศษณ์ (adv.)","เกือบจะ, หวุดหวิด"],
+      [4,"产生","chǎn shēng","คำกริยา (v.)","ก่อให้เกิด, ผลิต, เกิดขึ้น"],
+      [4,"厂","chǎng","คำนาม (n.)","โรงงาน"],
+      [4,"场","chǎng","คำลักษณนาม (mw.)","รอบ, ครั้ง, สนาม"],
+      [4,"超过","chāo guò","คำกริยา (v.)","เกิน, แซง, ล้ำหน้า"],
+      [4,"车速","chē sù","คำนาม (n.)","ความเร็วรถ"],
+      [4,"车位","chē wèi","คำนาม (n.)","ที่จอดรถ, ช่องจอดรถ"],
+      [4,"城","chéng","คำนาม (n.)","เมือง, กำแพงเมือง"],
+      [4,"乘","chéng","คำกริยา (v.)","โดยสาร (รถ/เรือ); คูณ (เลข)"],
+      [4,"成功","chéng gōng","คำกริยา/คุณศัพท์ (v./adj.)","สำเร็จ, ประสบความสำเร็จ"],
+      [4,"乘客","chéng kè","คำนาม (n.)","ผู้โดยสาร"],
+      [4,"诚实","chéng shí","คำคุณศัพท์ (adj.)","ซื่อสัตย์, จริงใจ"],
+      [4,"成为","chéng wéi","คำกริยา (v.)","กลายเป็น, เป็น"],
+      [4,"乘坐","chéng zuò","คำกริยา (v.)","โดยสาร, นั่ง (ยานพาหนะ)"],
+      [4,"吃惊","chī jīng","คำกริยา (v.)","ตกใจ, ประหลาดใจ"],
+      [4,"迟","chí","คำคุณศัพท์ (adj.)","ช้า, สาย"],
+      [4,"重","chóng / zhòng","คำกริยา/คุณศัพท์ (v./adj.)","ซ้ำ, อีกครั้ง; หนัก, สำคัญ"],
+      [4,"重新","chóng xīn","คำวิเศษณ์ (adv.)","อีกครั้ง, ใหม่"],
+      [4,"出差","chū chāi","คำกริยา (v.)","เดินทางไปทำงานต่างถิ่น"],
+      [4,"出口","chū kǒu","คำนาม/กริยา (n./v.)","ทางออก; ส่งออก"],
+      [4,"出现","chū xiàn","คำกริยา (v.)","ปรากฏ, โผล่ออกมา"],
+      [4,"出行","chū xíng","คำกริยา (v.)","ออกเดินทาง, การเดินทาง"],
+      [4,"出租","chū zū","คำกริยา (v.)","ให้เช่า"],
+      [4,"厨房","chú fáng","คำนาม (n.)","ห้องครัว"],
+      [4,"厨师","chú shī","คำนาม (n.)","พ่อครัว, แม่ครัว, เชฟ"],
+      [4,"窗","chuāng","คำนาม (n.)","หน้าต่าง"],
+      [4,"窗户","chuāng hu","คำนาม (n.)","หน้าต่าง"],
+      [4,"吹","chuī","คำกริยา (v.)","เป่า, พัด"],
+      [4,"词语","cí yǔ","คำนาม (n.)","คำศัพท์, ถ้อยคำ"],
+      [4,"此","cǐ","คำสรรพนาม (pron.)","นี้, ที่นี่"],
+      [4,"此次","cǐ cì","คำนาม/วิเศษณ์ (n./adv.)","ครั้งนี้, คราวนี้"],
+      [4,"此外","cǐ wài","คำสันธาน (conj.)","นอกจากนี้, ยิ่งไปกว่านั้น"],
+      [4,"从此","cóng cǐ","คำวิเศษณ์ (adv.)","ตั้งแต่นี้เป็นต้นไป, นับแต่นั้นมา"],
+      [4,"从来","cóng lái","คำวิเศษณ์ (adv.)","แต่ไหนแต่ไรมา, ตลอดมา"],
+      [4,"从中","cóng zhōng","คำวิเศษณ์ (adv.)","จากในนั้น, จากตรงกลาง"],
+      [4,"粗","cū","คำคุณศัพท์ (adj.)","หยาบ, หนา, อ้วน"],
+      [4,"粗心","cū xīn","คำคุณศัพท์ (adj.)","สะเพร่า, ไม่รอบคอบ"],
+      [4,"村","cūn","คำนาม (n.)","หมู่บ้าน, ชนบท"],
+      [4,"存","cún","คำกริยา (v.)","เก็บ, ฝาก (เงิน), บันทึก"],
+      [4,"错过","cuò guò","คำกริยา (v.)","พลาด (โอกาส/รถไฟ)"],
+      [4,"错误","cuò wù","คำนาม/คุณศัพท์ (n./adj.)","ความผิดพลาด, ผิด"],
+      [4,"答应","dā ying","คำกริยา (v.)","ตกลง, รับปาก, ตอบรับ"],
+      [4,"答","dá","คำกริยา (v.)","ตอบ"],
+      [4,"答案","dá àn","คำนาม (n.)","คำตอบ, เฉลย"],
+      [4,"达到","dá dào","คำกริยา (v.)","บรรลุ, ถึง (เป้าหมาย)"],
+      [4,"打招呼","dǎ zhāo hu","คำกริยา (v.)","ทักทาย, บอกกล่าว"],
+      [4,"打败","dǎ bài","คำกริยา (v.)","เอาชนะ, พ่ายแพ้"],
+      [4,"打工","dǎ gōng","คำกริยา (v.)","ทำงานพิเศษ, รับจ้างทำงาน"],
+      [4,"打扰","dǎ rǎo","คำกริยา (v.)","รบกวน"],
+      [4,"打印","dǎ yìn","คำกริยา (v.)","พิมพ์ (เอกสาร)"],
+      [4,"打印机","dǎ yìn jī","คำนาม (n.)","เครื่องพิมพ์, ปริ้นเตอร์"],
+      [4,"打折","dǎ zhé","คำกริยา (v.)","ลดราคา"],
+      [4,"打针","dǎ zhēn","คำกริยา (v.)","ฉีดยา"],
+      [4,"大巴","dà bā","คำนาม (n.)","รถบัสขนาดใหญ่, รถทัวร์"],
+      [4,"大大","dà dà","คำวิเศษณ์ (adv.)","อย่างมาก, มหาศาล"],
+      [4,"大夫","dài fu","คำนาม (n.)","หมอ, แพทย์"],
+      [4,"大量","dà liàng","คำคุณศัพท์ (adj.)","จำนวนมาก, มหาศาล"],
+      [4,"大赛","dà sài","คำนาม (n.)","การแข่งขันรายการใหญ่"],
+      [4,"大厅","dà tīng","คำนาม (n.)","ห้องโถงใหญ่, ล็อบบี้"],
+      [4,"大约","dà yuē","คำวิเศษณ์ (adv.)","ประมาณ, ราวๆ"],
+      [4,"大自然","dà zì rán","คำนาม (n.)","ธรรมชาติ"],
+      [4,"待","dāi / dài","คำกริยา (v.)","พักอยู่, รอคอย; ปฏิบัติต่อ"],
+      [4,"戴","dài","คำกริยา (v.)","สวม, ใส่ (หมวก/แว่น/เครื่องประดับ)"],
+      [4,"袋子","dài zi","คำนาม (n.)","ถุง, กระสอบ"],
+      [4,"单位","dān wèi","คำนาม (n.)","หน่วยงาน, องค์กร; หน่วยวัด"],
+      [4,"当","dāng / dàng","คำกริยา/บุพบท (v./prep.)","เป็น, ทำหน้าที่, เมื่อ; ถือว่า"],
+      [4,"当时","dāng shí","คำนาม (n.)","ในเวลานั้น, ตอนนั้น"],
+      [4,"刀","dāo","คำนาม (n.)","มีด"],
+      [4,"导游","dǎo yóu","คำนาม/กริยา (n./v.)","มัคคุเทศก์, ไกด์นำเที่ยว"],
+      [4,"倒","dào / dǎo","คำกริยา/วิเศษณ์ (v./adv.)","เท, กลับด้าน, ตรงกันข้าม; ล้ม"],
+      [4,"道","dào","คำนาม/ลักษณนาม (n./mw.)","ถนน, วิถีทาง; ข้อ/จาน"],
+      [4,"到底","dào dǐ","คำวิเศษณ์ (adv.)","ในที่สุด, ที่แท้จริงแล้ว"],
+      [4,"到来","dào lái","คำกริยา (v.)","มาถึง"],
+      [4,"道路","dào lù","คำนาม (n.)","ถนนหนทาง, เส้นทาง"],
+      [4,"道歉","dào qiàn","คำกริยา (v.)","ขอโทษ, ขอขมา"],
+      [4,"得意","dé yì","คำคุณศัพท์ (adj.)","ภูมิใจ, ได้ใจ"],
+      [4,"登机","dēng jī","คำกริยา (v.)","ขึ้นเครื่องบิน"],
+      [4,"等","děng","คำนาม/ช่วย (n./part.)","ฯลฯ, เป็นต้น; ระดับ, ชั้น"],
+      [4,"等到","děng dào","คำบุพบท (prep.)","รอจนถึง, พอถึงเวลา"],
+      [4,"低","dī","คำคุณศัพท์/กริยา (adj./v.)","ต่ำ, ก้ม"],
+      [4,"低价","dī jià","คำนาม (n.)","ราคาต่ำ, ราคาถูก"],
+      [4,"低温","dī wēn","คำนาม (n.)","อุณหภูมิต่ำ"],
+      [4,"低于","dī yú","คำกริยา (v.)","ต่ำกว่า"],
+      [4,"底","dǐ","คำนาม (n.)","ก้น, ใต้, ปลาย (เดือน/ปี)"],
+      [4,"底下","dǐ xia","คำนาม (n.)","ข้างใต้, ด้านล่าง"],
+      [4,"地球","dì qiú","คำนาม (n.)","โลก (ดาวเคราะห์)"],
+      [4,"地址","dì zhǐ","คำนาม (n.)","ที่อยู่"],
+      [4,"点名","diǎn míng","คำกริยา (v.)","ขานชื่อ, เช็กชื่อ"],
+      [4,"点头","diǎn tóu","คำกริยา (v.)","พยักหน้า"],
+      [4,"电动车","diàn dòng chē","คำนาม (n.)","รถยนต์ไฟฟ้า, จักรยานไฟฟ้า"],
+      [4,"电视剧","diàn shì jù","คำนาม (n.)","ละครโทรทัศน์, ซีรีส์"],
+      [4,"掉","diào","คำกริยา (v.)","ตก, หล่น, หาย, ทิ้ง"],
+      [4,"调查","diào chá","คำกริยา/นาม (v./n.)","สำรวจ, สืบสวน, ตรวจสอบ"],
+      [4,"订","dìng","คำกริยา (v.)","จอง, สั่ง, ทำสัญญา"],
+      [4,"定","dìng","คำกริยา (v.)","กำหนด, ตัดสินใจ, จอง"],
+      [4,"东部","dōng bù","คำนาม (n.)","ภาคตะวันออก, ทิศตะวันออก"],
+      [4,"动车","dòng chē","คำนาม (n.)","รถไฟความเร็วสูง"],
+      [4,"动作","dòng zuò","คำนาม (n.)","การเคลื่อนไหว, ท่าทาง"],
+      [4,"读者","dú zhě","คำนาม (n.)","ผู้อ่าน"],
+      [4,"堵车","dǔ chē","คำกริยา (v.)","รถติด"],
+      [4,"度假","dù jià","คำกริยา (v.)","ไปพักผ่อนวันหยุด, ลาพักร้อน"],
+      [4,"肚子","dù zi","คำนาม (n.)","ท้อง, พุง"],
+      [4,"短信","duǎn xìn","คำนาม (n.)","ข้อความสั้น, SMS"],
+      [4,"队","duì","คำนาม/ลักษณนาม (n./mw.)","ทีม, แถว, ขบวน"],
+      [4,"对方","duì fāng","คำนาม (n.)","อีกฝ่าย, คู่กรณี, ฝ่ายตรงข้าม"],
+      [4,"对面","duì miàn","คำนาม (n.)","ตรงกันข้าม, ฝั่งตรงข้าม"],
+      [4,"对于","duì yú","คำบุพบท (prep.)","เกี่ยวกับ, สำหรับ, ต่อ"],
+      [4,"队员","duì yuán","คำนาม (n.)","สมาชิกในทีม, ลูกทีม"],
+      [4,"队长","duì zhǎng","คำนาม (n.)","หัวหน้าทีม, กัปตันทีม"],
+      [4,"顿","dùn","คำลักษณนาม/กริยา (mw./v.)","มื้อ (อาหาร), ครั้ง; หยุดชะงัก"],
+      [4,"多么","duō me","คำวิเศษณ์ (adv.)","ช่าง...เหลือเกิน, มากเพียงใด"],
+      [4,"多数","duō shù","คำนาม (n.)","ส่วนใหญ่, ข้างมาก"],
+      [4,"多样","duō yàng","คำคุณศัพท์ (adj.)","หลากหลาย"],
+      [4,"而","ér","คำสันธาน (conj.)","และ, แต่, ทว่า"],
+      [4,"儿童","ér tóng","คำนาม (n.)","เด็ก, เยาวชน"],
+      [4,"发出","fā chū","คำกริยา (v.)","ส่งออก, เปล่ง (เสียง), ออกคำสั่ง"],
+      [4,"发送","fā sòng","คำกริยา (v.)","ส่ง (ข้อความ/ข้อมูล)"],
+      [4,"法","fǎ","คำนาม (n.)","กฎหมาย, วิธีการ"],
+      [4,"法律","fǎ lǜ","คำนาม (n.)","กฎหมาย"],
+      [4,"翻译","fān yì","คำกริยา/นาม (v./n.)","แปล, ล่าม, นักแปล"],
+      [4,"烦","fán","คำกริยา/คุณศัพท์ (v./adj.)","รำคาญ, หงุดหงิด"],
+      [4,"烦恼","fán nǎo","คำคุณศัพท์/นาม (adj./n.)","กลุ้มใจ, กังวลใจ"],
+      [4,"反对","fǎn duì","คำกริยา (v.)","คัดค้าน, ต่อต้าน"],
+      [4,"方面","fāng miàn","คำนาม (n.)","ด้าน, แง่มุม"],
+      [4,"方式","fāng shì","คำนาม (n.)","วิธีการ, รูปแบบ"],
+      [4,"房东","fáng dōng","คำนาม (n.)","เจ้าของบ้านเช่า"],
+      [4,"房租","fáng zū","คำนาม (n.)","ค่าเช่าบ้าน, ค่าเช่าห้อง"],
+      [4,"放弃","fàng qì","คำกริยา (v.)","ละทิ้ง, ยอมแพ้"],
+      [4,"放松","fàng sōng","คำกริยา (v.)","ผ่อนคลาย, ปล่อยวาง"],
+      [4,"费","fèi","คำนาม/กริยา (n./v.)","ค่าใช้จ่าย; สิ้นเปลือง"],
+      [4,"费用","fèi yong","คำนาม (n.)","ค่าใช้จ่าย, ค่าธรรมเนียม"],
+      [4,"分数","fēn shù","คำนาม (n.)","คะแนน (สอบ); เศษส่วน"],
+      [4,"分为","fēn wéi","คำกริยา (v.)","แบ่งออกเป็น"],
+      [4,"份","fèn","คำลักษณนาม (mw.)","ชุด, ฉบับ, ส่วน, ที่ (อาหาร)"],
+      [4,"丰富","fēng fù","คำคุณศัพท์/กริยา (adj./v.)","อุดมสมบูรณ์, หลากหลาย"],
+      [4,"风景","fēng jǐng","คำนาม (n.)","ทิวทัศน์, วิว"],
+      [4,"否则","fǒu zé","คำสันธาน (conj.)","มิฉะนั้น, ไม่อย่างนั้น"],
+      [4,"幅","fú","คำลักษณนาม (mw.)","ผืน, ภาพ (ภาพวาด/ผ้า)"],
+      [4,"符合","fú hé","คำกริยา (v.)","สอดคล้องกับ, ตรงตาม"],
+      [4,"付","fù","คำกริยา (v.)","จ่าย, ชำระเงิน"],
+      [4,"父母","fù mǔ","คำนาม (n.)","พ่อแม่, บิดามารดา"],
+      [4,"父女","fù nǚ","คำนาม (n.)","พ่อและลูกสาว"],
+      [4,"父亲","fù qīn","คำนาม (n.)","พ่อ, บิดา"],
+      [4,"复印","fù yìn","คำกริยา (v.)","ถ่ายเอกสาร"],
+      [4,"复杂","fù zá","คำคุณศัพท์ (adj.)","ซับซ้อน, ยุ่งยาก"],
+      [4,"负责","fù zé","คำกริยา/คุณศัพท์ (v./adj.)","รับผิดชอบ"],
+      [4,"负责人","fù zé rén","คำนาม (n.)","ผู้รับผิดชอบ, หัวหน้างาน"],
+      [4,"父子","fù zǐ","คำนาม (n.)","พ่อและลูกชาย"],
+      [4,"改","gǎi","คำกริยา (v.)","เปลี่ยน, แก้ไข"],
+      [4,"改变","gǎi biàn","คำกริยา (v.)","เปลี่ยนแปลง"],
+      [4,"干","gān / gàn","คำคุณศัพท์/กริยา (adj./v.)","แห้ง; ทำ, ทำงาน"],
+      [4,"干杯","gān bēi","คำกริยา (v.)","ชนแก้ว, หมดแก้ว"],
+      [4,"赶","gǎn","คำกริยา (v.)","รีบเร่ง, ไล่ตาม"],
+      [4,"敢","gǎn","คำกริยา (v.)","กล้า, กล้าหาญ"],
+      [4,"感","gǎn","คำเสริมท้าย (suf.)","ความรู้สึก, สัมผัส"],
+      [4,"感动","gǎn dòng","คำกริยา/คุณศัพท์ (v./adj.)","ซาบซึ้งใจ, ประทับใจ"],
+      [4,"赶紧","gǎn jǐn","คำวิเศษณ์ (adv.)","รีบด่วน, ทันทีทันใด"],
+      [4,"感觉","gǎn jué","คำนาม/กริยา (n./v.)","ความรู้สึก, รู้สึก"],
+      [4,"赶快","gǎn kuài","คำวิเศษณ์ (adv.)","รีบเร็ว, โดยเร็ว"],
+      [4,"感情","gǎn qíng","คำนาม (n.)","ความรู้สึก, อารมณ์, ความรักใคร่"],
+      [4,"感人","gǎn rén","คำคุณศัพท์ (adj.)","ซาบซึ้งกินใจ, น่าประทับใจ"],
+      [4,"赶上","gǎn shàng","คำกริยา (v.)","ตามทัน, ทันเวลา"],
+      [4,"感受","gǎn shòu","คำนาม/กริยา (n./v.)","สัมผัสได้, ความรู้สึก"],
+      [4,"感谢","gǎn xiè","คำกริยา (v.)","ขอบคุณ, ซาบซึ้งบุญคุณ"],
+      [4,"干活儿","gàn huór","คำกริยา (v.)","ทำงาน (งานใช้แรงงาน)"],
+      [4,"钢琴","gāng qín","คำนาม (n.)","เปียโน"],
+      [4,"高价","gāo jià","คำนาม (n.)","ราคาสูง, ราคาแพง"],
+      [4,"高考","gāo kǎo","คำนาม (n.)","การสอบเข้ามหาวิทยาลัยของจีน"],
+      [4,"高速","gāo sù","คำคุณศัพท์ (adj.)","ความเร็วสูง"],
+      [4,"高温","gāo wēn","คำนาม (n.)","อุณหภูมิสูง, อากาศร้อนจัด"],
+      [4,"高于","gāo yú","คำกริยา (v.)","สูงกว่า, มากกว่า"],
+      [4,"胳膊","gē bo","คำนาม (n.)","แขน"],
+      [4,"歌声","gē shēng","คำนาม (n.)","เสียงร้องเพลง"],
+      [4,"歌手","gē shǒu","คำนาม (n.)","นักร้อง"],
+      [4,"各","gè","คำสรรพนาม/วิเศษณ์ (pron./adv.)","แต่ละ, ต่างๆ"],
+      [4,"各地","gè dì","คำนาม (n.)","ทุกหนทุกแห่ง, ทั่วทุกพื้นที่"],
+      [4,"各个","gè gè","คำสรรพนาม (pron.)","ทุกๆ อัน, แต่ละคน"],
+      [4,"各位","gè wèi","คำสรรพนาม (pron.)","ทุกท่าน"],
+      [4,"各种","gè zhǒng","คำสรรพนาม (pron.)","ทุกชนิด, นานาชนิด"],
+      [4,"更加","gèng jiā","คำวิเศษณ์ (adv.)","ยิ่งขึ้น, มากขึ้นไปอีก"],
+      [4,"工厂","gōng chǎng","คำนาม (n.)","โรงงาน"],
+      [4,"功夫","gōng fu","คำนาม (n.)","กังฟู, ฝีมือ, เวลาว่าง"],
+      [4,"公共","gōng gòng","คำคุณศัพท์ (adj.)","สาธารณะ, ส่วนรวม"],
+      [4,"功课","gōng kè","คำนาม (n.)","การบ้าน, บทเรียน"],
+      [4,"公里","gōng lǐ","คำลักษณนาม (mw.)","กิโลเมตร"],
+      [4,"公路","gōng lù","คำนาม (n.)","ทางหลวง, ถนนใหญ่"],
+      [4,"工人","gōng rén","คำนาม (n.)","คนงาน, กรรมกร"],
+      [4,"工资","gōng zī","คำนาม (n.)","เงินเดือน, ค่าจ้าง"],
+      [4,"共","gòng","คำวิเศษณ์ (adv.)","รวมทั้งหมด, ร่วมกัน"],
+      [4,"共同","gòng tóng","คำคุณศัพท์ (adj.)","ร่วมกัน, ด้วยกัน"],
+      [4,"够","gòu","คำกริยา/วิเศษณ์ (v./adv.)","พอ, เพียงพอ"],
+      [4,"购买","gòu mǎi","คำกริยา (v.)","ซื้อ, จัดซื้อ"],
+      [4,"购物","gòu wù","คำกริยา (v.)","ช้อปปิ้ง, ซื้อของ"],
+      [4,"估计","gū jì","คำกริยา (v.)","คาดการณ์, ประเมิน, คาดว่า"],
+      [4,"姑娘","gū niang","คำนาม (n.)","หญิงสาว, เด็กสาว"],
+      [4,"鼓励","gǔ lì","คำกริยา (v.)","ให้กำลังใจ, สนับสนุน"],
+      [4,"顾客","gù kè","คำนาม (n.)","ลูกค้า"],
+      [4,"故意","gù yì","คำวิเศษณ์ (adv.)","ตั้งใจ, จงใจ, เจตนา"],
+      [4,"挂","guà","คำกริยา (v.)","แขวน, ห้อย, วางสายโทรศัพท์"],
+      [4,"关键","guān jiàn","คำนาม/คุณศัพท์ (n./adj.)","กุญแจสำคัญ, จุดสำคัญ"],
+      [4,"观看","guān kàn","คำกริยา (v.)","รับชม, ดู"],
+      [4,"观众","guān zhòng","คำนาม (n.)","ผู้ชม, คนดู"],
+      [4,"管","guǎn","คำนาม/กริยา/ลักษณนาม (n./v./mw.)","ท่อ, หลอด; ดูแล, จัดการ"],
+      [4,"管理","guǎn lǐ","คำกริยา (v.)","บริหาร, จัดการ, ดูแล"],
+      [4,"光","guāng","คำนาม/กริยา/คุณศัพท์ (n./v./adj.)","แสง, แสงสว่าง; หมดเกลี้ยง"],
+      [4,"广播","guǎng bō","คำนาม/กริยา (n./v.)","กระจายเสียง, วิทยุ"],
+      [4,"广告","guǎng gào","คำนาม (n.)","โฆษณา"],
+      [4,"逛","guàng","คำกริยา (v.)","เดินเล่น, เดินเที่ยวชม"],
+      [4,"规定","guī dìng","คำนาม/กริยา (n./v.)","กฎระเบียบ, ข้อกำหนด; กำหนด"],
+      [4,"国籍","guó jí","คำนาม (n.)","สัญชาติ"],
+      [4,"国际","guó jì","คำนาม/คุณศัพท์ (n./adj.)","นานาชาติ, ระหว่างประเทศ"],
+      [4,"果汁","guǒ zhī","คำนาม (n.)","น้ำผลไม้"],
+      [4,"过程","guò chéng","คำนาม (n.)","กระบวนการ, ขั้นตอน"],
+      [4,"海洋","hǎi yáng","คำนาม (n.)","มหาสมุทร, ทะเล"],
+      [4,"害羞","hài xiū","คำคุณศัพท์ (adj.)","ขี้อาย, เขินอาย"],
+      [4,"寒假","hán jià","คำนาม (n.)","ปิดเทอมฤดูหนาว"],
+      [4,"寒冷","hán lěng","คำคุณศัพท์ (adj.)","หนาวเย็น, เย็นยะเยือก"],
+      [4,"喊","hǎn","คำกริยา (v.)","ตะโกน, ร้องเรียก"],
+      [4,"汗","hàn","คำนาม (n.)","เหงื่อ"],
+      [4,"航班","háng bān","คำนาม (n.)","เที่ยวบิน"],
+      [4,"好处","hǎo chù","คำนาม (n.)","ข้อดี, ประโยชน์"],
+      [4,"好好","hǎo hǎo","คำวิเศษณ์ (adv.)","อย่างดี, ดีๆ, ตั้งใจ"],
+      [4,"好笑","hǎo xiào","คำคุณศัพท์ (adj.)","น่าขำ, ตลก"],
+      [4,"合格","hé gé","คำคุณศัพท์ (adj.)","ผ่านเกณฑ์, มีคุณสมบัติครบถ้วน"],
+      [4,"盒子","hé zi","คำนาม (n.)","กล่อง (ขนาดเล็ก)"],
+      [4,"红包","hóng bāo","คำนาม (n.)","อั่งเปา, ซองแดง"],
+      [4,"厚","hòu","คำคุณศัพท์ (adj.)","หนา, ลึกซึ้ง"],
+      [4,"后悔","hòu huǐ","คำกริยา (v.)","เสียใจภายหลัง, นึกเสียดาย"],
+      [4,"忽然","hū rán","คำวิเศษณ์ (adv.)","ทันใดนั้น, จู่ๆ ก็"],
+      [4,"互联网","hù lián wǎng","คำนาม (n.)","อินเทอร์เน็ต"],
+      [4,"护士","hù shi","คำนาม (n.)","พยาบาล"],
+      [4,"互相","hù xiāng","คำวิเศษณ์ (adv.)","ซึ่งกันและกัน"],
+      [4,"话剧","huà jù","คำนาม (n.)","ละครเวที, ละครพูด"],
+      [4,"怀疑","huái yí","คำกริยา (v.)","สงสัย, ไม่แน่ใจ"],
+      [4,"坏处","huài chù","คำนาม (n.)","ข้อเสีย, ผลเสีย"],
+      [4,"环保","huán bǎo","คำนาม/คุณศัพท์ (n./adj.)","การอนุรักษ์สิ่งแวดล้อม, รักษ์โลก"],
+      [4,"换乘","huàn chéng","คำกริยา (v.)","เปลี่ยนสาย/ต่อรถ"],
+      [4,"回复","huí fù","คำกริยา/นาม (v./n.)","ตอบกลับ, ตอบรับ"],
+      [4,"回信","huí xìn","คำนาม/กริยา (n./v.)","ตอบจดหมาย, จดหมายตอบกลับ"],
+      [4,"回忆","huí yì","คำกริยา/นาม (v./n.)","หวนรำลึก, ความทรงจำ"],
+      [4,"会员","huì yuán","คำนาม (n.)","สมาชิก"],
+      [4,"活","huó","คำกริยา/คุณศัพท์/นาม (v./adj./n.)","มีชีวิตอยู่, คล่องแคล่ว; งาน"],
+      [4,"活动","huó dòng","คำนาม/กริยา (n./v.)","กิจกรรม; เคลื่อนไหว, ออกกำลัง"],
+      [4,"活泼","huó pō","คำคุณศัพท์ (adj.)","ร่าเริง, กระฉับกระเฉง"],
+      [4,"火","huǒ","คำนาม/คุณศัพท์ (n./adj.)","ไฟ; ดัง, ฮิต, โกรธ"],
+      [4,"货","huò","คำนาม (n.)","สินค้า, ของ"],
+      [4,"获得","huò dé","คำกริยา (v.)","ได้รับ, คว้ามาได้"],
+      [4,"获奖","huò jiǎng","คำกริยา (v.)","ได้รับรางวัล"],
+      [4,"获取","huò qǔ","คำกริยา (v.)","ได้รับ, แสวงหา"],
+      [4,"基本","jī běn","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","พื้นฐาน, โดยพื้นฐาน"],
+      [4,"基本上","jī běn shàng","คำวิเศษณ์ (adv.)","โดยพื้นฐานแล้ว, แทบทั้งหมด"],
+      [4,"基础","jī chǔ","คำนาม (n.)","พื้นฐาน, รากฐาน"],
+      [4,"激动","jī dòng","คำกริยา/คุณศัพท์ (v./adj.)","ตื่นเต้น, เร้าใจ"],
+      [4,"积极","jī jí","คำคุณศัพท์ (adj.)","กระตือรือร้น, เชิงบวก"],
+      [4,"积累","jī lěi","คำกริยา (v.)","สะสม, สั่งสม"],
+      [4,"及时","jí shí","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","ทันเวลา, ทันท่วงที"],
+      [4,"即使","jí shǐ","คำสันธาน (conj.)","แม้ว่า, ต่อให้"],
+      [4,"既","jì","คำวิเศษณ์/สันธาน (adv./conj.)","ทั้ง...และ..., ในเมื่อ"],
+      [4,"寄","jì","คำกริยา (v.)","ส่ง (จดหมาย/พัสดุ)"],
+      [4,"计划","jì huà","คำนาม/กริยา (n./v.)","แผนการ, วางแผน"],
+      [4,"既然","jì rán","คำสันธาน (conj.)","ในเมื่อ, เมื่อเป็นเช่นนี้"],
+      [4,"技术","jì shù","คำนาม (n.)","เทคโนโลยี, เทคนิค"],
+      [4,"继续","jì xù","คำกริยา (v.)","ทำต่อไป, ดำเนินต่อ"],
+      [4,"记者","jì zhě","คำนาม (n.)","นักข่าว, ผู้สื่อข่าว"],
+      [4,"加班","jiā bān","คำกริยา (v.)","ทำงานล่วงเวลา, ทำโอที"],
+      [4,"家具","jiā jù","คำนาม (n.)","เฟอร์นิเจอร์"],
+      [4,"加快","jiā kuài","คำกริยา (v.)","เร่งความเร็ว, ทำให้เร็วขึ้น"],
+      [4,"加强","jiā qiáng","คำกริยา (v.)","เสริมสร้าง, ทำให้แข็งแกร่งขึ้น"],
+      [4,"加入","jiā rù","คำกริยา (v.)","เข้าร่วม, เข้าเป็นสมาชิก"],
+      [4,"加上","jiā shàng","คำสันธาน/กริยา (conj./v.)","บวกกับ, รวมทั้ง"],
+      [4,"家庭","jiā tíng","คำนาม (n.)","ครอบครัว"],
+      [4,"家乡","jiā xiāng","คำนาม (n.)","บ้านเกิด"],
+      [4,"加油","jiā yóu","คำกริยา (v.)","สู้ๆ; เติมน้ำมัน"],
+      [4,"加油站","jiā yóu zhàn","คำนาม (n.)","ปั๊มน้ำมัน"],
+      [4,"家长","jiā zhǎng","คำนาม (n.)","ผู้ปกครอง, หัวหน้าครอบครัว"],
+      [4,"假","jiǎ","คำคุณศัพท์ (adj.)","ปลอม, เท็จ"],
+      [4,"价格","jià gé","คำนาม (n.)","ราคา"],
+      [4,"价钱","jià qián","คำนาม (n.)","ราคา, มูลค่า"],
+      [4,"假日","jià rì","คำนาม (n.)","วันหยุด"],
+      [4,"减","jiǎn","คำกริยา (v.)","ลด, ลบ (เลข)"],
+      [4,"减轻","jiǎn qīng","คำกริยา (v.)","บรรเทา, ลดเบาลง"],
+      [4,"减少","jiǎn shǎo","คำกริยา (v.)","ลดลง, ลดน้อยลง"],
+      [4,"健身","jiàn shēn","คำกริยา (v.)","ออกกำลังกาย, ฟิตเนส"],
+      [4,"健身房","jiàn shēn fáng","คำนาม (n.)","ฟิตเนส, ห้องออกกำลังกาย"],
+      [4,"建议","jiàn yì","คำนาม/กริยา (n./v.)","คำแนะนำ, เสนอแนะ"],
+      [4,"江","jiāng","คำนาม (n.)","แม่น้ำ (สายใหญ่)"],
+      [4,"将","jiāng","คำวิเศษณ์/บุพบท (adv./prep.)","จะ; นำ, เอา"],
+      [4,"将来","jiāng lái","คำนาม (n.)","อนาคต, วันข้างหน้า"],
+      [4,"将要","jiāng yào","คำวิเศษณ์ (adv.)","กำลังจะ, จะ"],
+      [4,"奖","jiǎng","คำนาม/กริยา (n./v.)","รางวัล; ให้รางวัล"],
+      [4,"奖金","jiǎng jīn","คำนาม (n.)","เงินรางวัล, โบนัส"],
+      [4,"奖学金","jiǎng xué jīn","คำนาม (n.)","ทุนการศึกษา"],
+      [4,"降","jiàng","คำกริยา (v.)","ลดลง, ตกลง, ลงจอด"],
+      [4,"降低","jiàng dī","คำกริยา (v.)","ลดต่ำลง"],
+      [4,"降价","jiàng jià","คำกริยา (v.)","ลดราคา"],
+      [4,"降落","jiàng luò","คำกริยา (v.)","ร่อนลงจอด (เครื่องบิน)"],
+      [4,"降温","jiàng wēn","คำกริยา (v.)","อุณหภูมิลดลง, อากาศเย็นลง"],
+      [4,"交","jiāo","คำกริยา (v.)","ส่งมอบ, จ่าย, คบหา (เพื่อน)"],
+      [4,"骄傲","jiāo ào","คำคุณศัพท์/นาม (adj./n.)","หยิ่งยโส; ภาคภูมิใจ"],
+      [4,"交警","jiāo jǐng","คำนาม (n.)","ตำรวจจราจร"],
+      [4,"交流","jiāo liú","คำกริยา/นาม (v./n.)","แลกเปลี่ยน, สื่อสาร"],
+      [4,"郊区","jiāo qū","คำนาม (n.)","ชานเมือง, รอบนอกเมือง"],
+      [4,"交通","jiāo tōng","คำนาม (n.)","การจราจร, การคมนาคม"],
+      [4,"教练","jiào liàn","คำนาม (n.)","โค้ช, ผู้ฝึกสอน"],
+      [4,"教师","jiào shī","คำนาม (n.)","ครู, อาจารย์"],
+      [4,"教授","jiào shòu","คำนาม (n.)","ศาสตราจารย์"],
+      [4,"教学","jiào xué","คำนาม/กริยา (n./v.)","การเรียนการสอน"],
+      [4,"教育","jiào yù","คำนาม/กริยา (n./v.)","การศึกษา, อบรมสั่งสอน"],
+      [4,"叫作","jiào zuò","คำกริยา (v.)","เรียกว่า, มีชื่อว่า"],
+      [4,"街道","jiē dào","คำนาม (n.)","ถนน, ย่านถนน"],
+      [4,"接受","jiē shòu","คำกริยา (v.)","ยอมรับ, รับไว้"],
+      [4,"接着","jiē zhe","คำกริยา/วิเศษณ์ (v./adv.)","ต่อจากนั้น, รับช่วงต่อ"],
+      [4,"结果","jié guǒ","คำนาม/สันธาน (n./conj.)","ผลลัพธ์; ผลปรากฏว่า"],
+      [4,"节假日","jié jià rì","คำนาม (n.)","วันหยุดเทศกาลและวันหยุดนักขัตฤกษ์"],
+      [4,"节约","jié yuē","คำกริยา (v.)","ประหยัด, มัธยัสถ์"],
+      [4,"结账","jié zhàng","คำกริยา (v.)","เช็กบิล, ชำระเงิน"],
+      [4,"解释","jiě shì","คำกริยา/นาม (v./n.)","อธิบาย, คำอธิบาย"],
+      [4,"今后","jīn hòu","คำนาม (n.)","ต่อจากนี้ไป, ในอนาคต"],
+      [4,"仅","jǐn","คำวิเศษณ์ (adv.)","เพียงแค่, เท่านั้น"],
+      [4,"尽管","jǐn guǎn","คำสันธาน/วิเศษณ์ (conj./adv.)","แม้ว่า; ตามสบายไม่ต้องเกรงใจ"],
+      [4,"仅仅","jǐn jǐn","คำวิเศษณ์ (adv.)","เพียงแค่, แค่...เท่านั้น"],
+      [4,"紧张","jǐn zhāng","คำคุณศัพท์ (adj.)","ตื่นเต้น, ประหม่า, ตึงเครียด"],
+      [4,"进入","jìn rù","คำกริยา (v.)","เข้าสู่, เข้าไปใน"],
+      [4,"进行","jìn xíng","คำกริยา (v.)","ดำเนินการ, จัดทำ"],
+      [4,"禁止","jìn zhǐ","คำกริยา (v.)","ห้าม, สั่งห้าม"],
+      [4,"精彩","jīng cǎi","คำคุณศัพท์ (adj.)","ยอดเยี่ยม, น่าตื่นตาตื่นใจ"],
+      [4,"经济","jīng jì","คำนาม/คุณศัพท์ (n./adj.)","เศรษฐกิจ; ประหยัด"],
+      [4,"京剧","jīng jù","คำนาม (n.)","งิ้วปักกิ่ง"],
+      [4,"经历","jīng lì","คำนาม/กริยา (n./v.)","ประสบการณ์, ผ่านพบ"],
+      [4,"经验","jīng yàn","คำนาม (n.)","ประสบการณ์, ความชำนาญ"],
+      [4,"警察","jǐng chá","คำนาม (n.)","ตำรวจ"],
+      [4,"景点","jǐng diǎn","คำนาม (n.)","จุดท่องเที่ยว, สถานที่ท่องเที่ยว"],
+      [4,"景区","jǐng qū","คำนาม (n.)","เขตท่องเที่ยว, แหล่งท่องเที่ยว"],
+      [4,"景色","jǐng sè","คำนาม (n.)","ทิวทัศน์, บรรยากาศ, วิว"],
+      [4,"竟然","jìng rán","คำวิเศษณ์ (adv.)","กลับ...อย่างไม่น่าเชื่อ"],
+      [4,"竞争","jìng zhēng","คำกริยา/นาม (v./n.)","แข่งขัน, การแข่งขัน"],
+      [4,"镜子","jìng zi","คำนาม (n.)","กระจกเงา"],
+      [4,"究竟","jiū jìng","คำวิเศษณ์ (adv.)","กันแน่, ที่แท้จริงแล้ว"],
+      [4,"就是","jiù shì","คำวิเศษณ์/สันธาน (adv./conj.)","ก็คือ, แน่นอน; แม้ว่า"],
+      [4,"举","jǔ","คำกริยา (v.)","ยก, ชูขึ้น"],
+      [4,"举办","jǔ bàn","คำกริยา (v.)","จัดงาน, ดำเนินงาน"],
+      [4,"举例","jǔ lì","คำกริยา (v.)","ยกตัวอย่าง"],
+      [4,"举行","jǔ xíng","คำกริยา (v.)","จัดขึ้น (งาน/พิธี/การประชุม)"],
+      [4,"聚","jù","คำกริยา (v.)","รวมตัว, ชุมนุม"],
+      [4,"聚餐","jù cān","คำกริยา (v.)","กินเลี้ยงสังสรรค์ร่วมกัน"],
+      [4,"聚会","jù huì","คำนาม/กริยา (n./v.)","งานเลี้ยงสังสรรค์, นัดพบปะ"],
+      [4,"拒绝","jù jué","คำกริยา (v.)","ปฏิเสธ"],
+      [4,"距离","jù lí","คำนาม/กริยา (n./v.)","ระยะทาง, ห่างจาก"],
+      [4,"剧院","jù yuàn","คำนาม (n.)","โรงละคร"],
+      [4,"开玩笑","kāi wán xiào","คำกริยา (v.)","ล้อเล่น, พูดเล่น"],
+      [4,"看法","kàn fǎ","คำนาม (n.)","ความคิดเห็น, มุมมอง"],
+      [4,"烤","kǎo","คำกริยา (v.)","ย่าง, ปิ้ง, อบ"],
+      [4,"考虑","kǎo lǜ","คำกริยา (v.)","พิจารณา, ไตร่ตรอง"],
+      [4,"考生","kǎo shēng","คำนาม (n.)","ผู้เข้าสอบ"],
+      [4,"棵","kē","คำลักษณนาม (mw.)","ต้น (ต้นไม้/พืช)"],
+      [4,"科技","kē jì","คำนาม (n.)","วิทยาศาสตร์และเทคโนโลยี"],
+      [4,"科学","kē xué","คำนาม/คุณศัพท์ (n./adj.)","วิทยาศาสตร์"],
+      [4,"咳","ké","คำกริยา (v.)","ไอ"],
+      [4,"咳嗽","ké sou","คำกริยา (v.)","ไอ, อาการไอ"],
+      [4,"可惜","kě xī","คำคุณศัพท์ (adj.)","น่าเสียดาย"],
+      [4,"克","kè","คำลักษณนาม (mw.)","กรัม (หน่วยน้ำหนัก)"],
+      [4,"课程","kè chéng","คำนาม (n.)","หลักสูตร, รายวิชา"],
+      [4,"客气","kè qi","คำคุณศัพท์/กริยา (adj./v.)","สุภาพ, เกรงใจ"],
+      [4,"课堂","kè táng","คำนาม (n.)","ห้องเรียน, ชั้นเรียน"],
+      [4,"客厅","kè tīng","คำนาม (n.)","ห้องรับแขก, ห้องนั่งเล่น"],
+      [4,"肯定","kěn dìng","คำกริยา/คุณศัพท์/วิเศษณ์ (v./adj./adv.)","แน่นอน, ยืนยัน, มั่นใจ"],
+      [4,"空","kōng / kòng","คำคุณศัพท์/นาม (adj./n.)","ว่างเปล่า, ท้องฟ้า; เวลาว่าง, ช่องว่าง"],
+      [4,"空气","kōng qì","คำนาม (n.)","อากาศ"],
+      [4,"恐怕","kǒng pà","คำวิเศษณ์/กริยา (adv./v.)","เกรงว่า, น่าจะ"],
+      [4,"口语","kǒu yǔ","คำนาม (n.)","ภาษาพูด"],
+      [4,"苦","kǔ","คำคุณศัพท์ (adj.)","ขม, ลำบาก, ทุกข์ยาก"],
+      [4,"快餐","kuài cān","คำนาม (n.)","อาหารจานด่วน, ฟาสต์ฟู้ด"],
+      [4,"快递","kuài dì","คำนาม (n.)","บริการส่งด่วน, พัสดุด่วน"],
+      [4,"快速","kuài sù","คำคุณศัพท์ (adj.)","รวดเร็ว, ความเร็วสูง"],
+      [4,"困","kùn","คำคุณศัพท์/กริยา (adj./v.)","ง่วงนอน; ติดขัด"],
+      [4,"困难","kùn nan","คำนาม/คุณศัพท์ (n./adj.)","ความยากลำบาก, ยาก"],
+      [4,"拉","lā","คำกริยา (v.)","ดึง, ลาก; สี (ซอ/ไวโอลิน)"],
+      [4,"垃圾","lā jī","คำนาม (n.)","ขยะ"],
+      [4,"辣","là","คำคุณศัพท์ (adj.)","เผ็ด"],
+      [4,"来不及","lái bu jí","คำกริยา (v.)","ไม่ทันเวลา, สายเกินไป"],
+      [4,"来得及","lái de jí","คำกริยา (v.)","ยังทันเวลา"],
+      [4,"懒","lǎn","คำคุณศัพท์ (adj.)","ขี้เกียจ"],
+      [4,"浪费","làng fèi","คำกริยา (v.)","สิ้นเปลือง, ฟุ่มเฟือย"],
+      [4,"浪漫","làng màn","คำคุณศัพท์ (adj.)","โรแมนติก"],
+      [4,"老虎","lǎo hǔ","คำนาม (n.)","เสือ"],
+      [4,"老家","lǎo jiā","คำนาม (n.)","บ้านเกิด, ภูมิลำเนาเดิม"],
+      [4,"老年","lǎo nián","คำนาม (n.)","วัยชรา, ผู้สูงอายุ"],
+      [4,"老是","lǎo shì","คำวิเศษณ์ (adv.)","มักจะ...เสมอ, เอาแต่...อยู่เรื่อย"],
+      [4,"冷静","lěng jìng","คำคุณศัพท์ (adj.)","ใจเย็น, สงบนิ่ง, สุขุม"],
+      [4,"理发","lǐ fà","คำกริยา (v.)","ตัดผม, ทำผม"],
+      [4,"理解","lǐ jiě","คำกริยา (v.)","เข้าใจ, เห็นอกเห็นใจ"],
+      [4,"礼貌","lǐ mào","คำนาม/คุณศัพท์ (n./adj.)","มารยาท, สุภาพ"],
+      [4,"理想","lǐ xiǎng","คำนาม/คุณศัพท์ (n./adj.)","อุดมคติ, ความใฝ่ฝัน"],
+      [4,"厉害","lì hai","คำคุณศัพท์ (adj.)","เก่งกาจ, ร้ายกาจ, รุนแรง"],
+      [4,"力气","lì qi","คำนาม (n.)","พละกำลัง, เรี่ยวแรง"],
+      [4,"例如","lì rú","คำกริยา (v.)","เช่น, ยกตัวอย่างเช่น"],
+      [4,"例子","lì zi","คำนาม (n.)","ตัวอย่าง"],
+      [4,"俩","liǎ","คำบอกจำนวน (num.)","สองคน, ทั้งคู่"],
+      [4,"连","lián","คำกริยา/วิเศษณ์/บุพบท (v./adv./prep.)","เชื่อมต่อ; แม้แต่"],
+      [4,"联系","lián xì","คำกริยา/นาม (v./n.)","ติดต่อ, เชื่อมโยง"],
+      [4,"凉","liáng","คำคุณศัพท์ (adj.)","เย็น, เย็นสบาย"],
+      [4,"量","liáng / liàng","คำกริยา/นาม (v./n.)","วัด, ชั่ง; ปริมาณ, จำนวน"],
+      [4,"两","liǎng","คำลักษณนาม (mw.)","ตำลึง (50 กรัม)"],
+      [4,"亮","liàng","คำคุณศัพท์/กริยา (adj./v.)","สว่าง, ส่องแสง"],
+      [4,"列","liè","คำกริยา/ลักษณนาม (v./mw.)","เรียงลำดับ; แถว, ขบวน"],
+      [4,"零下","líng xià","วลี (phr.)","ต่ำกว่าศูนย์องศา, ติดลบ"],
+      [4,"零花钱","líng huā qián","คำนาม (n.)","เงินค่าขนม"],
+      [4,"零钱","líng qián","คำนาม (n.)","เงินทอน, เงินย่อย"],
+      [4,"零食","líng shí","คำนาม (n.)","ขนมขบเคี้ยว, ของว่าง"],
+      [4,"另","lìng","คำสรรพนาม/วิเศษณ์ (pron./adv.)","อื่น, อีกอันหนึ่ง"],
+      [4,"另外","lìng wài","คำสันธาน/สรรพนาม (conj./pron.)","นอกจากนี้, อีกอย่างหนึ่ง"],
+      [4,"留","liú","คำกริยา (v.)","อยู่ต่อ, เก็บไว้, ทิ้งไว้"],
+      [4,"流","liú","คำกริยา (v.)","ไหล, แพร่กระจาย"],
+      [4,"流利","liú lì","คำคุณศัพท์ (adj.)","คล่องแคล่ว (การพูด/ภาษา)"],
+      [4,"留下","liú xia","คำกริยา (v.)","ทิ้งไว้, เหลือไว้, อยู่ต่อ"],
+      [4,"流行","liú xíng","คำกริยา/คุณศัพท์ (v./adj.)","เป็นที่นิยม, ฮิต"],
+      [4,"路过","lù guò","คำกริยา (v.)","เดินผ่าน, ผ่านทาง"],
+      [4,"旅馆","lǚ guǎn","คำนาม (n.)","โรงแรม, ที่พัก"],
+      [4,"旅客","lǚ kè","คำนาม (n.)","ผู้โดยสาร, นักท่องเที่ยว"],
+      [4,"旅行","lǚ xíng","คำกริยา (v.)","ท่องเที่ยว, เดินทางท่องเที่ยว"],
+      [4,"律师","lǜ shī","คำนาม (n.)","ทนายความ"],
+      [4,"乱","luàn","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","ยุ่งเหยิง, วุ่นวาย"],
+      [4,"落","luò / là","คำกริยา (v.)","ตกลง, ร่วง; ลืมทิ้งไว้"],
+      [4,"麻烦","má fan","คำนาม/กริยา/คุณศัพท์ (n./v./adj.)","ยุ่งยาก, รบกวน, ปัญหา"],
+      [4,"馒头","mán tou","คำนาม (n.)","หมั่นโถว"],
+      [4,"满","mǎn","คำคุณศัพท์/กริยา (adj./v.)","เต็ม, ครบ, พอใจ"],
+      [4,"毛巾","máo jīn","คำนาม (n.)","ผ้าขนหนู, ผ้าเช็ดตัว"],
+      [4,"毛衣","máo yī","คำนาม (n.)","เสื้อไหมพรม, เสื้อกันหนาว"],
+      [4,"帽子","mào zi","คำนาม (n.)","หมวก"],
+      [4,"美","měi","คำคุณศัพท์ (adj.)","สวย, งดงาม, ดีงาม"],
+      [4,"美好","měi hǎo","คำคุณศัพท์ (adj.)","สวยงาม, ดีงาม"],
+      [4,"美景","měi jǐng","คำนาม (n.)","ทิวทัศน์ที่สวยงาม, วิวสวย"],
+      [4,"美丽","měi lì","คำคุณศัพท์ (adj.)","สวยงาม, งดงาม"],
+      [4,"美食","měi shí","คำนาม (n.)","อาหารเลิศรส, ของอร่อย"],
+      [4,"梦","mèng","คำนาม/กริยา (n./v.)","ความฝัน, ฝัน"],
+      [4,"梦想","mèng xiǎng","คำนาม/กริยา (n./v.)","ความใฝ่ฝัน, ใฝ่ฝัน"],
+      [4,"密码","mì mǎ","คำนาม (n.)","รหัสผ่าน, พาสเวิร์ด"],
+      [4,"免费","miǎn fèi","คำกริยา/คุณศัพท์ (v./adj.)","ฟรี, ไม่เสียค่าใช้จ่าย"],
+      [4,"面对","miàn duì","คำกริยา (v.)","เผชิญหน้า, หันหน้าเข้าหา"],
+      [4,"面试","miàn shì","คำกริยา/นาม (v./n.)","สัมภาษณ์, สอบสัมภาษณ์"],
+      [4,"秒","miǎo","คำลักษณนาม (mw.)","วินาที"],
+      [4,"民族","mín zú","คำนาม (n.)","ชนชาติ, ชาติพันธุ์"],
+      [4,"末","mò","คำนาม (n.)","ปลาย, สิ้นสุด, ท้าย"],
+      [4,"母女","mǔ nǚ","คำนาม (n.)","แม่และลูกสาว"],
+      [4,"母亲","mǔ qīn","คำนาม (n.)","แม่, มารดา"],
+      [4,"母子","mǔ zǐ","คำนาม (n.)","แม่และลูกชาย"],
+      [4,"目标","mù biāo","คำนาม (n.)","เป้าหมาย"],
+      [4,"目的","mù dì","คำนาม (n.)","จุดประสงค์, วัตถุประสงค์"],
+      [4,"目的地","mù dì dì","คำนาม (n.)","จุดหมายปลายทาง"],
+      [4,"目前","mù qián","คำนาม (n.)","ปัจจุบันนี้, ในขณะนี้"],
+      [4,"耐心","nài xīn","คำนาม/คุณศัพท์ (n./adj.)","ความอดทน, ใจเย็น"],
+      [4,"南部","nán bù","คำนาม (n.)","ภาคใต้, ตอนใต้"],
+      [4,"难道","nán dào","คำวิเศษณ์ (adv.)","หรือว่า..."],
+      [4,"男士","nán shì","คำนาม (n.)","สุภาพบุรุษ, ผู้ชาย"],
+      [4,"难受","nán shòu","คำคุณศัพท์ (adj.)","ไม่สบายตัว, รู้สึกแย่"],
+      [4,"难忘","nán wàng","คำคุณศัพท์/กริยา (adj./v.)","ยากที่จะลืมเลือน, น่าจดจำ"],
+      [4,"男性","nán xìng","คำนาม (n.)","เพศชาย, ผู้ชาย"],
+      [4,"内","nèi","คำนาม (n.)","ข้างใน, ภายใน"],
+      [4,"内容","nèi róng","คำนาม (n.)","เนื้อหา, สาระ"],
+      [4,"内心","nèi xīn","คำนาม (n.)","จิตใจ, ส่วนลึกในใจ"],
+      [4,"能否","néng fǒu","คำวิเศษณ์ (adv.)","สามารถ...ได้หรือไม่"],
+      [4,"能够","néng gòu","คำกริยา (v.)","สามารถ, สามารถที่จะ"],
+      [4,"能力","néng lì","คำนาม (n.)","ความสามารถ, ศักยภาพ"],
+      [4,"嗯","ng","คำอุทาน (interj.)","อืม, อือ, ครับ/ค่ะ"],
+      [4,"年底","nián dǐ","คำนาม (n.)","สิ้นปี, ปลายปี"],
+      [4,"年龄","nián líng","คำนาม (n.)","อายุ"],
+      [4,"农村","nóng cūn","คำนาม (n.)","ชนบท, หมู่บ้านเกษตรกรรม"],
+      [4,"弄","nòng","คำกริยา (v.)","ทำ, จัดการ, เล่น, ซ่อม"],
+      [4,"女性","nǚ xìng","คำนาม (n.)","เพศหญิง, ผู้หญิง"],
+      [4,"暖和","nuǎn huo","คำคุณศัพท์/กริยา (adj./v.)","อบอุ่น, ทำให้อบอุ่น"],
+      [4,"偶尔","ǒu ěr","คำวิเศษณ์ (adv.)","นานๆ ครั้ง, เป็นครั้งคราว"],
+      [4,"拍","pāi","คำกริยา/นาม (v./n.)","ตบ, ตี, ถ่าย (รูป/วิดีโอ)"],
+      [4,"排","pái","คำกริยา/นาม/ลักษณนาม (v./n./mw.)","จัดเรียง, เข้าแถว; แถว"],
+      [4,"牌","pái","คำนาม (n.)","ป้าย, ไพ่, ยี่ห้อ"],
+      [4,"排队","pái duì","คำกริยา (v.)","เข้าแถว, ต่อคิว"],
+      [4,"排球","pái qiú","คำนาม (n.)","วอลเลย์บอล"],
+      [4,"牌子","pái zi","คำนาม (n.)","ป้าย, ยี่ห้อ, แบรนด์"],
+      [4,"判断","pàn duàn","คำกริยา/นาม (v./n.)","ตัดสิน, วินิจฉัย, คาดคะเน"],
+      [4,"陪","péi","คำกริยา (v.)","อยู่เป็นเพื่อน, ไปเป็นเพื่อน"],
+      [4,"批评","pī píng","คำกริยา/นาม (v./n.)","วิจารณ์, ตำหนิ, ติเตียน"],
+      [4,"皮肤","pí fū","คำนาม (n.)","ผิวหนัง"],
+      [4,"脾气","pí qi","คำนาม (n.)","อารมณ์, นิสัยใจคอ"],
+      [4,"皮鞋","pí xié","คำนาม (n.)","รองเท้าหนัง"],
+      [4,"篇","piān","คำลักษณนาม/นาม (mw./n.)","บท, เรื่อง, ฉบับ (บทความ)"],
+      [4,"片","piàn","คำลักษณนาม/นาม (mw./n.)","แผ่น, ชิ้น, ผืน, เรื่อง (ภาพยนตร์)"],
+      [4,"乒乓球","pīng pāng qiú","คำนาม (n.)","ปิงปอง, เทเบิลเทนนิส"],
+      [4,"平常","píng cháng","คำคุณศัพท์/นาม (adj./n.)","ปกติ, ธรรมดา, ยามปกติ"],
+      [4,"破","pò","คำกริยา/คุณศัพท์ (v./adj.)","แตก, ขาด, พัง"],
+      [4,"葡萄","pú tao","คำนาม (n.)","องุ่น"],
+      [4,"葡萄酒","pú tao jiǔ","คำนาม (n.)","ไวน์, เหล้าองุ่น"],
+      [4,"普遍","pǔ biàn","คำคุณศัพท์ (adj.)","ทั่วไป, แพร่หลาย"],
+      [4,"普通","pǔ tōng","คำคุณศัพท์ (adj.)","ธรรมดา, ทั่วไป"],
+      [4,"普通话","pǔ tōng huà","คำนาม (n.)","ภาษาจีนกลาง"],
+      [4,"期","qī","คำลักษณนาม/นาม (mw./n.)","งวด, ภาคเรียน, ฉบับ; คาดหวัง"],
+      [4,"期末","qī mò","คำนาม (n.)","ปลายภาคเรียน, ปลายเทอม"],
+      [4,"期中","qī zhōng","คำนาม (n.)","กลางภาคเรียน, กลางเทอม"],
+      [4,"其次","qí cì","คำสรรพนาม/สันธาน (pron./conj.)","รองลงมา, ถัดไป"],
+      [4,"其中","qí zhōng","คำนาม (n.)","ในบรรดานั้น, ในนั้น"],
+      [4,"起到","qǐ dào","คำกริยา (v.)","มีบทบาท, ส่งผล (ต่อ...)"],
+      [4,"气","qì","คำนาม/กริยา (n./v.)","อากาศ, แก๊ส, ลมหายใจ; โกรธ"],
+      [4,"气候","qì hòu","คำนาม (n.)","ภูมิอากาศ, สภาพอากาศ"],
+      [4,"汽水","qì shuǐ","คำนาม (n.)","น้ำอัดลม"],
+      [4,"气温","qì wēn","คำนาม (n.)","อุณหภูมิอากาศ"],
+      [4,"千克","qiān kè","คำลักษณนาม (mw.)","กิโลกรัม"],
+      [4,"千万","qiān wàn","คำวิเศษณ์/จำนวน (adv./num.)","อย่างเด็ดขาด (อย่า...); สิบล้าน"],
+      [4,"签证","qiān zhèng","คำนาม/กริยา (n./v.)","วีซ่า"],
+      [4,"前方","qián fāng","คำนาม (n.)","ข้างหน้า, ด้านหน้า"],
+      [4,"前后","qián hòu","คำนาม (n.)","หน้าหลัง, ช่วงเวลาประมาณ"],
+      [4,"强","qiáng","คำคุณศัพท์ (adj.)","แข็งแกร่ง, เก่ง, รุนแรง"],
+      [4,"敲","qiāo","คำกริยา (v.)","เคาะ, ตี"],
+      [4,"桥","qiáo","คำนาม (n.)","สะพาน"],
+      [4,"巧","qiǎo","คำคุณศัพท์ (adj.)","บังเอิญ, ประจวบเหมาะ, คล่องแคล่ว"],
+      [4,"巧克力","qiǎo kè lì","คำนาม (n.)","ช็อกโกแลต"],
+      [4,"亲戚","qīn qi","คำนาม (n.)","ญาติ, เครือญาติ"],
+      [4,"琴","qín","คำนาม (n.)","เครื่องดนตรีประเภทสาย/ดีด"],
+      [4,"轻","qīng","คำคุณศัพท์ (adj.)","เบา, อ่อนเยาว์"],
+      [4,"青年","qīng nián","คำนาม (n.)","เยาวชน, คนหนุ่มสาว"],
+      [4,"轻松","qīng sōng","คำคุณศัพท์ (adj.)","ผ่อนคลาย, สบายๆ, ง่ายดาย"],
+      [4,"情况","qíng kuàng","คำนาม (n.)","สถานการณ์, สภาพการณ์"],
+      [4,"庆祝","qìng zhù","คำกริยา (v.)","เฉลิมฉลอง"],
+      [4,"球队","qiú duì","คำนาม (n.)","ทีมกีฬา (ประเภทลูกบอล)"],
+      [4,"球迷","qiú mí","คำนาม (n.)","แฟนบอล, แฟนกีฬา"],
+      [4,"区","qū","คำนาม (n.)","เขต, พื้นที่, ย่าน"],
+      [4,"区别","qū bié","คำนาม/กริยา (n./v.)","ความแตกต่าง, แยกแยะ"],
+      [4,"取","qǔ","คำกริยา (v.)","เอา, หยิบ, รับ, ถอน (เงิน)"],
+      [4,"取得","qǔ dé","คำกริยา (v.)","ได้รับ, บรรลุผล"],
+      [4,"取消","qǔ xiāo","คำกริยา (v.)","ยกเลิก"],
+      [4,"全","quán","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","ทั้งหมด, ทั้งสิ้น, สมบูรณ์"],
+      [4,"全部","quán bù","คำนาม (n.)","ทั้งหมด, ทั้งสิ้น"],
+      [4,"全都","quán dōu","คำวิเศษณ์ (adv.)","ทั้งหมดล้วน..."],
+      [4,"全球","quán qiú","คำนาม (n.)","ทั่วโลก"],
+      [4,"全身","quán shēn","คำนาม (n.)","ทั้งตัว, ทั่วร่างกาย"],
+      [4,"缺","quē","คำกริยา (v.)","ขาด, ขาดแคลน"],
+      [4,"缺点","quē diǎn","คำนาม (n.)","ข้อเสีย, จุดบกพร่อง"],
+      [4,"缺少","quē shǎo","คำกริยา (v.)","ขาดแคลน, ขาดหาย"],
+      [4,"却","què","คำวิเศษณ์ (adv.)","กลับ, แต่ทว่า"],
+      [4,"确实","què shí","คำวิเศษณ์ (adv.)","อย่างแท้จริง, จริงๆ"],
+      [4,"然而","rán ér","คำสันธาน (conj.)","อย่างไรก็ตาม, ทว่า"],
+      [4,"热闹","rè nao","คำคุณศัพท์ (adj.)","คึกคัก, ครึกครื้น"],
+      [4,"人生","rén shēng","คำนาม (n.)","ชีวิตคน, ชีวิต"],
+      [4,"人数","rén shù","คำนาม (n.)","จำนวนคน"],
+      [4,"人员","rén yuán","คำนาม (n.)","บุคลากร, เจ้าหน้าที่, พนักงาน"],
+      [4,"任何","rèn hé","คำสรรพนาม (pron.)","ใดๆ, ไม่ว่า...ไหน"],
+      [4,"任务","rèn wu","คำนาม (n.)","ภารกิจ, หน้าที่, งานที่ได้รับมอบหมาย"],
+      [4,"扔","rēng","คำกริยา (v.)","โยน, ขว้าง, ทิ้ง"],
+      [4,"仍","réng","คำวิเศษณ์ (adv.)","ยังคง"],
+      [4,"仍然","réng rán","คำวิเศษณ์ (adv.)","ยังคง, ยัง...อยู่เช่นเดิม"],
+      [4,"日常","rì cháng","คำคุณศัพท์ (adj.)","ประจำวัน, ในชีวิตประจำวัน"],
+      [4,"日记","rì jì","คำนาม (n.)","สมุดบันทึกประจำวัน, ไดอารี่"],
+      [4,"日期","rì qī","คำนาม (n.)","วันที่"],
+      [4,"日子","rì zi","คำนาม (n.)","วันเวลา, ชีวิตความเป็นอยู่"],
+      [4,"入","rù","คำกริยา (v.)","เข้า, เข้าสู่"],
+      [4,"入口","rù kǒu","คำนาม (n.)","ทางเข้า"],
+      [4,"入学","rù xué","คำกริยา (v.)","เข้าเรียน"],
+      [4,"入住","rù zhù","คำกริยา (v.)","เช็กอินเข้าพัก, ย้ายเข้าอยู่"],
+      [4,"散步","sàn bù","คำกริยา (v.)","เดินเล่น"],
+      [4,"扫码","sǎo mǎ","คำกริยา (v.)","สแกนคิวอาร์โค้ด"],
+      [4,"森林","sēn lín","คำนาม (n.)","ป่าไม้"],
+      [4,"商量","shāng liang","คำกริยา (v.)","ปรึกษาหารือ"],
+      [4,"商品","shāng pǐn","คำนาม (n.)","สินค้า"],
+      [4,"伤心","shāng xīn","คำคุณศัพท์ (adj.)","เสียใจ, เศร้าใจ"],
+      [4,"上门","shàng mén","คำกริยา (v.)","มาถึงบ้าน, มาเยือนถึงที่"],
+      [4,"稍","shāo","คำวิเศษณ์ (adv.)","เล็กน้อย, สักครู่"],
+      [4,"稍微","shāo wēi","คำวิเศษณ์ (adv.)","เล็กน้อย, นิดหน่อย"],
+      [4,"少见","shǎo jiàn","คำคุณศัพท์ (adj.)","พบเห็นได้น้อย, หายาก"],
+      [4,"少量","shǎo liàng","คำคุณศัพท์ (adj.)","จำนวนน้อย, ปริมาณเล็กน้อย"],
+      [4,"少数","shǎo shù","คำนาม (n.)","ส่วนน้อย, จำนวนน้อย"],
+      [4,"少年","shào nián","คำนาม (n.)","เยาวชน, วัยรุ่นตอนต้น"],
+      [4,"社会","shè huì","คำนาม (n.)","สังคม"],
+      [4,"摄氏度","shè shì dù","คำลักษณนาม (mw.)","องศาเซลเซียส"],
+      [4,"身","shēn","คำนาม/ลักษณนาม (n./mw.)","ร่างกาย, ตัว"],
+      [4,"深","shēn","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","ลึก, เข้ม (สี), ดึก"],
+      [4,"身份证","shēn fèn zhèng","คำนาม (n.)","บัตรประจำตัวประชาชน"],
+      [4,"申请","shēn qǐng","คำกริยา/นาม (v./n.)","ยื่นคำร้อง, สมัคร"],
+      [4,"甚至","shèn zhì","คำสันธาน (conj.)","แม้กระทั่ง, จนถึงขั้น"],
+      [4,"生","shēng","คำกริยา/คุณศัพท์ (v./adj.)","เกิด, ให้กำเนิด; ดิบ, ไม่คุ้นเคย"],
+      [4,"生命","shēng mìng","คำนาม (n.)","ชีวิต"],
+      [4,"生意","shēng yi","คำนาม (n.)","ธุรกิจ, การค้าขาย"],
+      [4,"省","shěng","คำนาม/กริยา (n./v.)","มณฑล; ประหยัด"],
+      [4,"剩","shèng","คำกริยา (v.)","เหลือ, คงเหลือ"],
+      [4,"失败","shī bài","คำกริยา/คุณศัพท์ (v./adj.)","ล้มเหลว, พ่ายแพ้"],
+      [4,"师傅","shī fu","คำนาม (n.)","อาจารย์, ช่างฝีมือ, คนขับรถ"],
+      [4,"失去","shī qù","คำกริยา (v.)","สูญเสีย"],
+      [4,"师生","shī shēng","คำนาม (n.)","ครูและนักเรียน"],
+      [4,"失望","shī wàng","คำกริยา/คุณศัพท์ (v./adj.)","ผิดหวัง"],
+      [4,"十分","shí fēn","คำวิเศษณ์ (adv.)","อย่างยิ่ง, มาก, เต็มสิบ"],
+      [4,"实际","shí jì","คำนาม/คุณศัพท์ (n./adj.)","ความเป็นจริง, ที่แท้จริง"],
+      [4,"时间表","shí jiān biǎo","คำนาม (n.)","ตารางเวลา"],
+      [4,"实际上","shí jì shàng","คำวิเศษณ์ (adv.)","ในความเป็นจริงแล้ว, อันที่จริง"],
+      [4,"食品","shí pǐn","คำนาม (n.)","ผลิตภัณฑ์อาหาร, ของกิน"],
+      [4,"食堂","shí táng","คำนาม (n.)","โรงอาหาร"],
+      [4,"食物","shí wù","คำนาม (n.)","อาหาร"],
+      [4,"实在","shí zài","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","จริงๆ, ซื่อตรง, เชื่อถือได้"],
+      [4,"十字路口","shí zì lù kǒu","คำนาม (n.)","สี่แยก"],
+      [4,"使","shǐ","คำกริยา (v.)","ทำให้, ใช้, ส่ง (ทูต)"],
+      [4,"使馆","shǐ guǎn","คำนาม (n.)","สถานทูต"],
+      [4,"使用","shǐ yòng","คำกริยา (v.)","ใช้, ใช้งาน"],
+      [4,"市场","shì chǎng","คำนาม (n.)","ตลาด"],
+      [4,"是否","shì fǒu","คำวิเศษณ์ (adv.)","ใช่หรือไม่, หรือไม่"],
+      [4,"适合","shì hé","คำกริยา (v.)","เหมาะสมกับ"],
+      [4,"世纪","shì jì","คำนาม (n.)","ศตวรรษ"],
+      [4,"视频","shì pín","คำนาม (n.)","วิดีโอ, คลิปวิดีโอ"],
+      [4,"市区","shì qū","คำนาม (n.)","เขตเมือง, ในตัวเมือง"],
+      [4,"试题","shì tí","คำนาม (n.)","ข้อสอบ"],
+      [4,"适应","shì yìng","คำกริยา (v.)","ปรับตัว"],
+      [4,"收费","shōu fèi","คำกริยา (v.)","เก็บค่าธรรมเนียม, คิดค่าบริการ"],
+      [4,"收入","shōu rù","คำนาม/กริยา (n./v.)","รายได้, รายรับ"],
+      [4,"收拾","shōu shi","คำกริยา (v.)","เก็บกวาด, จัดระเบียบ, เก็บของ"],
+      [4,"收听","shōu tīng","คำกริยา (v.)","รับฟัง (รายการวิทยุ)"],
+      [4,"首","shǒu","คำลักษณนาม/นาม (mw./n.)","บท, เพลง; หัวหน้า"],
+      [4,"首都","shǒu dū","คำนาม (n.)","เมืองหลวง"],
+      [4,"首先","shǒu xiān","คำวิเศษณ์/สรรพนาม (adv./pron.)","ก่อนอื่น, อันดับแรก"],
+      [4,"受不了","shòu bu liǎo","คำกริยา (v.)","ทนไม่ไหว, รับไม่ได้"],
+      [4,"售票员","shòu piào yuán","คำนาม (n.)","พนักงานขายตั๋ว, กระเป๋ารถเมล์"],
+      [4,"受伤","shòu shāng","คำกริยา (v.)","ได้รับบาดเจ็บ"],
+      [4,"输","shū","คำกริยา (v.)","แพ้, พ่ายแพ้"],
+      [4,"熟","shú / shóu","คำคุณศัพท์ (adj.)","สุก, คุ้นเคย, ชำนาญ"],
+      [4,"熟悉","shú xī","คำกริยา/คุณศัพท์ (v./adj.)","คุ้นเคย, รู้จักดี"],
+      [4,"暑假","shǔ jià","คำนาม (n.)","ปิดเทอมฤดูร้อน"],
+      [4,"数","shù / shǔ","คำนาม/กริยา (n./v.)","จำนวน, ตัวเลข; นับ"],
+      [4,"数量","shù liàng","คำนาม (n.)","จำนวน, ปริมาณ"],
+      [4,"树林","shù lín","คำนาม (n.)","ป่าละเมาะ, ดงไม้"],
+      [4,"数字","shù zì","คำนาม (n.)","ตัวเลข, ดิจิทัล"],
+      [4,"帅","shuài","คำคุณศัพท์ (adj.)","หล่อ, เท่"],
+      [4,"顺便","shùn biàn","คำวิเศษณ์ (adv.)","ถือโอกาส, แวะ, ไปพร้อมกันเลย"],
+      [4,"顺利","shùn lì","คำคุณศัพท์ (adj.)","ราบรื่น"],
+      [4,"顺序","shùn xù","คำนาม (n.)","ลำดับ, ระเบียบ"],
+      [4,"说法","shuō fǎ","คำนาม (n.)","คำพูด, วิธีการพูด, ความคิดเห็น"],
+      [4,"说明","shuō míng","คำกริยา/นาม (v./n.)","อธิบาย, ชี้แจง, คำอธิบาย"],
+      [4,"说明书","shuō míng shū","คำนาม (n.)","คู่มือการใช้งาน, เอกสารกำกับ"],
+      [4,"硕士","shuò shì","คำนาม (n.)","มหาบัณฑิต, ปริญญาโท"],
+      [4,"死","sǐ","คำกริยา/คุณศัพท์/วิเศษณ์ (v./adj./adv.)","ตาย; สุดๆ"],
+      [4,"速度","sù dù","คำนาม (n.)","ความเร็ว"],
+      [4,"塑料","sù liào","คำนาม (n.)","พลาสติก"],
+      [4,"酸","suān","คำคุณศัพท์ (adj.)","เปรี้ยว, ปวดเมื่อย"],
+      [4,"酸奶","suān nǎi","คำนาม (n.)","โยเกิร์ต, นมเปรี้ยว"],
+      [4,"算","suàn","คำกริยา (v.)","คำนวณ, นับว่า, ถือว่า"],
+      [4,"随便","suí biàn","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","ตามสบาย, อะไรก็ได้, มักง่าย"],
+      [4,"随着","suí zhe","คำบุพบท (prep.)","ตาม, พร้อมๆ กับที่"],
+      [4,"孙女","sūn nǚ","คำนาม (n.)","หลานสาว (ลูกของลูกชาย)"],
+      [4,"孙子","sūn zi","คำนาม (n.)","หลานชาย (ลูกของลูกชาย)"],
+      [4,"所有","suǒ yǒu","คำคุณศัพท์/กริยา (adj./v.)","ทั้งหมด, ทั้งปวง"],
+      [4,"台","tái","คำลักษณนาม/นาม (mw./n.)","เครื่อง (ทีวี/คอมฯ); เวที"],
+      [4,"抬","tái","คำกริยา (v.)","ยก, หาม, เงย"],
+      [4,"抬头","tái tóu","คำกริยา (v.)","เงยหน้า"],
+      [4,"态度","tài dù","คำนาม (n.)","ท่าที, ทัศนคติ"],
+      [4,"弹","tán","คำกริยา (v.)","ดีด (เปียโน/กีตาร์), ดีดนิ้ว"],
+      [4,"谈","tán","คำกริยา (v.)","พูดคุย, สนทนา"],
+      [4,"汤","tāng","คำนาม (n.)","ซุป, น้ำแกง"],
+      [4,"躺","tǎng","คำกริยา (v.)","นอน, เอนตัวลงนอน"],
+      [4,"趟","tàng","คำลักษณนาม (mw.)","เที่ยว, รอบ (การเดินทาง)"],
+      [4,"讨论","tǎo lùn","คำกริยา (v.)","อภิปราย, ปรึกษาหารือ, ถกเถียง"],
+      [4,"讨厌","tǎo yàn","คำกริยา/คุณศัพท์ (v./adj.)","เกลียด, รำคาญ, น่ารังเกียจ"],
+      [4,"特点","tè diǎn","คำนาม (n.)","จุดเด่น, ลักษณะเฉพาะ"],
+      [4,"提","tí","คำกริยา (v.)","หิ้ว, ยก, เอ่ยถึง"],
+      [4,"提出","tí chū","คำกริยา (v.)","เสนอ (ความคิด/ปัญหา), ยื่น"],
+      [4,"提到","tí dào","คำกริยา (v.)","เอ่ยถึง, พูดถึง"],
+      [4,"提供","tí gōng","คำกริยา (v.)","จัดหาให้, มอบให้, ให้บริการ"],
+      [4,"提前","tí qián","คำกริยา/วิเศษณ์ (v./adv.)","ล่วงหน้า, ก่อนกำหนด"],
+      [4,"提醒","tí xǐng","คำกริยา (v.)","เตือน, เตือนสติ"],
+      [4,"体检","tǐ jiǎn","คำกริยา/นาม (v./n.)","ตรวจสุขภาพ, ตรวจร่างกาย"],
+      [4,"体温","tǐ wēn","คำนาม (n.)","อุณหภูมิร่างกาย"],
+      [4,"体重","tǐ zhòng","คำนาม (n.)","น้ำหนักตัว"],
+      [4,"填写","tián xiě","คำกริยา (v.)","กรอก (แบบฟอร์ม/ข้อมูล)"],
+      [4,"条件","tiáo jiàn","คำนาม (n.)","เงื่อนไข, ปัจจัย"],
+      [4,"听力","tīng lì","คำนาม (n.)","การฟัง, ทักษะการฟัง"],
+      [4,"听众","tīng zhòng","คำนาม (n.)","ผู้ฟัง"],
+      [4,"停","tíng","คำกริยา (v.)","หยุด, จอด"],
+      [4,"停车","tíng chē","คำกริยา (v.)","จอดรถ"],
+      [4,"停车场","tíng chē chǎng","คำนาม (n.)","ลานจอดรถ, ที่จอดรถ"],
+      [4,"停止","tíng zhǐ","คำกริยา (v.)","หยุด, ยุติ, ระงับ"],
+      [4,"通","tōng","คำกริยา/คุณศัพท์ (v./adj.)","ทะลุ, เชื่อมต่อ, โทรศัพท์"],
+      [4,"通过","tōng guò","คำบุพบท/กริยา (prep./v.)","โดยผ่าน, ผ่าน (การสอบ/อนุมัติ)"],
+      [4,"通知","tōng zhī","คำกริยา/นาม (v./n.)","แจ้ง, ประกาศ, หนังสือแจ้ง"],
+      [4,"童年","tóng nián","คำนาม (n.)","วัยเด็ก"],
+      [4,"同时","tóng shí","คำนาม/สันธาน (n./conj.)","ในเวลาเดียวกัน, พร้อมกันนี้"],
+      [4,"同样","tóng yàng","คำคุณศัพท์ (adj.)","เหมือนกัน, เช่นเดียวกัน"],
+      [4,"桶","tǒng","คำนาม/ลักษณนาม (n./mw.)","ถัง"],
+      [4,"痛","tòng","คำคุณศัพท์/กริยา (adj./v.)","เจ็บ, ปวด, เศร้าใจ"],
+      [4,"头痛","tóu tòng","คำคุณศัพท์/กริยา (adj./v.)","ปวดหัว, หนักใจ"],
+      [4,"图","tú","คำนาม (n.)","รูปภาพ, แผนผัง, แผนที่"],
+      [4,"图片","tú piàn","คำนาม (n.)","รูปภาพ, ภาพถ่าย"],
+      [4,"土","tǔ","คำนาม/คุณศัพท์ (n./adj.)","ดิน; เชย"],
+      [4,"推","tuī","คำกริยา (v.)","ผลัก, ดัน, เลื่อน"],
+      [4,"推迟","tuī chí","คำกริยา (v.)","เลื่อนออกไป (กำหนดการ)"],
+      [4,"推出","tuī chū","คำกริยา (v.)","เปิดตัว (สินค้า/บริการ), ผลักออก"],
+      [4,"脱","tuō","คำกริยา (v.)","ถอด (เสื้อผ้า/รองเท้า)"],
+      [4,"袜子","wà zi","คำนาม (n.)","ถุงเท้า"],
+      [4,"外出","wài chū","คำกริยา (v.)","ออกไปข้างนอก"],
+      [4,"外套","wài tào","คำนาม (n.)","เสื้อคลุม, เสื้อแจ็กเก็ต"],
+      [4,"完全","wán quán","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","อย่างสมบูรณ์, ทั้งหมด, โดยสิ้นเชิง"],
+      [4,"晚安","wǎn ān","คำกริยา/วลี (v./phr.)","ราตรีสวัสดิ์"],
+      [4,"晚餐","wǎn cān","คำนาม (n.)","อาหารเย็น, มื้อค่ำ"],
+      [4,"网购","wǎng gòu","คำกริยา/นาม (v./n.)","ช้อปปิ้งออนไลน์, ซื้อของออนไลน์"],
+      [4,"往往","wǎng wǎng","คำวิเศษณ์ (adv.)","มักจะ, บ่อยครั้ง"],
+      [4,"网页","wǎng yè","คำนาม (n.)","หน้าเว็บ, เว็บเพจ"],
+      [4,"网友","wǎng yǒu","คำนาม (n.)","เพื่อนทางอินเทอร์เน็ต, ชาวเน็ต"],
+      [4,"网址","wǎng zhǐ","คำนาม (n.)","ที่อยู่เว็บไซต์, URL"],
+      [4,"危险","wēi xiǎn","คำนาม/คุณศัพท์ (n./adj.)","อันตราย, ความเสี่ยง"],
+      [4,"为","wéi / wèi","คำกริยา/บุพบท (v./prep.)","เป็น, กลายเป็น; เพื่อ, สำหรับ"],
+      [4,"味","wèi","คำนาม (n.)","รสชาติ, กลิ่น"],
+      [4,"味道","wèi dào","คำนาม (n.)","รสชาติ, กลิ่น"],
+      [4,"卫生","wèi shēng","คำนาม/คุณศัพท์ (n./adj.)","สุขอนามัย, ความสะอาด"],
+      [4,"温度","wēn dù","คำนาม (n.)","อุณหภูมิ"],
+      [4,"闻","wén","คำกริยา (v.)","ดม, ได้กลิ่น"],
+      [4,"文件","wén jiàn","คำนาม (n.)","ไฟล์, เอกสาร"],
+      [4,"文章","wén zhāng","คำนาม (n.)","บทความ"],
+      [4,"文字","wén zì","คำนาม (n.)","ตัวอักษร, ตัวหนังสือ"],
+      [4,"污染","wū rǎn","คำกริยา/นาม (v./n.)","มลพิษ, ปนเปื้อน"],
+      [4,"无","wú","คำกริยา (v.)","ไม่มี, ไร้"],
+      [4,"无法","wú fǎ","คำกริยา (v.)","ไม่สามารถ, ไม่มีทาง"],
+      [4,"无聊","wú liáo","คำคุณศัพท์ (adj.)","น่าเบื่อ, เบื่อหน่าย"],
+      [4,"无论","wú lùn","คำสันธาน (conj.)","ไม่ว่า (จะ...ก็ตาม)"],
+      [4,"午餐","wǔ cān","คำนาม (n.)","อาหารกลางวัน, มื้อเที่ยง"],
+      [4,"误会","wù huì","คำนาม/กริยา (n./v.)","เข้าใจผิด, ความเข้าใจผิด"],
+      [4,"吸","xī","คำกริยา (v.)","สูด, ดูด, สูบ"],
+      [4,"西部","xī bù","คำนาม (n.)","ภาคตะวันตก, ทิศตะวันตก"],
+      [4,"西红柿","xī hóng shì","คำนาม (n.)","มะเขือเทศ"],
+      [4,"吸引","xī yǐn","คำกริยา (v.)","ดึงดูด (ความสนใจ)"],
+      [4,"细","xì","คำคุณศัพท์ (adj.)","เล็ก, เรียว, ละเอียด"],
+      [4,"细心","xì xīn","คำคุณศัพท์ (adj.)","ละเอียดรอบคอบ, ใส่ใจ"],
+      [4,"下降","xià jiàng","คำกริยา (v.)","ลดลง, ตกลง"],
+      [4,"鲜","xiān","คำคุณศัพท์ (adj.)","สด, อร่อย (กลมกล่อม), สดใส"],
+      [4,"鲜花","xiān huā","คำนาม (n.)","ดอกไม้สด"],
+      [4,"咸","xián","คำคุณศัพท์ (adj.)","เค็ม"],
+      [4,"现金","xiàn jīn","คำนาม (n.)","เงินสด"],
+      [4,"羡慕","xiàn mù","คำกริยา (v.)","อิจฉา (ในเชิงชื่นชม), ชื่นชม"],
+      [4,"线上","xiàn shàng","คำนาม/คุณศัพท์ (n./adj.)","ออนไลน์, ทางอินเทอร์เน็ต"],
+      [4,"线下","xiàn xià","คำนาม/คุณศัพท์ (n./adj.)","ออฟไลน์, นอกอินเทอร์เน็ต"],
+      [4,"现有","xiàn yǒu","คำคุณศัพท์ (adj.)","ที่มีอยู่ในปัจจุบัน"],
+      [4,"香","xiāng","คำคุณศัพท์ (adj.)","หอม, อร่อย"],
+      [4,"相比","xiāng bǐ","คำกริยา (v.)","เปรียบเทียบกับ"],
+      [4,"相反","xiāng fǎn","คำคุณศัพท์/สันธาน (adj./conj.)","ตรงกันข้าม"],
+      [4,"相互","xiāng hù","คำวิเศษณ์ (adv.)","ซึ่งกันและกัน"],
+      [4,"相同","xiāng tóng","คำคุณศัพท์ (adj.)","เหมือนกัน, คล้ายคลึงกัน"],
+      [4,"详细","xiáng xì","คำคุณศัพท์ (adj.)","ละเอียด, ถี่ถ้วน"],
+      [4,"响","xiǎng","คำกริยา/คุณศัพท์ (v./adj.)","ดัง, ส่งเสียงดัง"],
+      [4,"想法","xiǎng fǎ","คำนาม (n.)","ความคิด, แนวคิด"],
+      [4,"项","xiàng","คำลักษณนาม (mw.)","รายการ, ข้อ, ประเภท"],
+      [4,"消息","xiāo xi","คำนาม (n.)","ข่าวสาร, ข่าวคราว"],
+      [4,"小吃","xiǎo chī","คำนาม (n.)","ของกินเล่น, อาหารว่าง"],
+      [4,"小伙子","xiǎo huǒ zi","คำนาม (n.)","ชายหนุ่ม, หนุ่มน้อย"],
+      [4,"小说","xiǎo shuō","คำนาม (n.)","นวนิยาย, นิยาย"],
+      [4,"小组","xiǎo zǔ","คำนาม (n.)","กลุ่มย่อย, ทีมย่อย"],
+      [4,"效果","xiào guǒ","คำนาม (n.)","ผลลัพธ์, ประสิทธิผล, เอฟเฟกต์"],
+      [4,"笑话","xiào hua","คำนาม/กริยา (n./v.)","เรื่องตลก; หัวเราะเยาะ"],
+      [4,"血","xiě / xuè","คำนาม (n.)","เลือด, โลหิต"],
+      [4,"心","xīn","คำนาม (n.)","หัวใจ, จิตใจ, ใจกลาง"],
+      [4,"辛苦","xīn kǔ","คำคุณศัพท์/กริยา (adj./v.)","เหน็ดเหนื่อย, ลำบาก"],
+      [4,"心情","xīn qíng","คำนาม (n.)","อารมณ์, ความรู้สึกในใจ"],
+      [4,"信号","xìn hào","คำนาม (n.)","สัญญาณ"],
+      [4,"信息","xìn xī","คำนาม (n.)","ข้อมูล, ข่าวสาร"],
+      [4,"信心","xìn xīn","คำนาม (n.)","ความมั่นใจ, ความเชื่อมั่น"],
+      [4,"兴奋","xīng fèn","คำคุณศัพท์ (adj.)","ตื่นเต้น, คึกคัก"],
+      [4,"星星","xīng xing","คำนาม (n.)","ดวงดาว, ดาว"],
+      [4,"醒","xǐng","คำกริยา (v.)","ตื่น, ตื่นนอน, ได้สติ"],
+      [4,"性","xìng","คำเสริมท้าย (suf.)","เพศ, ลักษณะ, คุณสมบัติ"],
+      [4,"性别","xìng bié","คำนาม (n.)","เพศ"],
+      [4,"幸福","xìng fú","คำคุณศัพท์/นาม (adj./n.)","มีความสุข, ความสุข"],
+      [4,"性格","xìng gé","คำนาม (n.)","นิสัย, บุคลิกภาพ"],
+      [4,"兄弟","xiōng dì","คำนาม (n.)","พี่น้อง (ผู้ชาย)"],
+      [4,"熊","xióng","คำนาม (n.)","หมี"],
+      [4,"修","xiū","คำกริยา (v.)","ซ่อม, สร้าง, ตัดแต่ง"],
+      [4,"修理","xiū lǐ","คำกริยา (v.)","ซ่อมแซม"],
+      [4,"许多","xǔ duō","คำบอกจำนวน (num.)","มากมาย, หลาย"],
+      [4,"学费","xué fèi","คำนาม (n.)","ค่าเล่าเรียน, ค่าเทอม"],
+      [4,"学院","xué yuàn","คำนาม (n.)","วิทยาลัย, คณะ"],
+      [4,"压","yā","คำกริยา (v.)","กด, ทับ, บีบอัด"],
+      [4,"压力","yā lì","คำนาม (n.)","ความกดดัน, ความเครียด, แรงดัน"],
+      [4,"牙膏","yá gāo","คำนาม (n.)","ยาสีฟัน"],
+      [4,"亚洲","Yà zhōu","คำนาม (n.)","ทวีปเอเชีย"],
+      [4,"烟","yān","คำนาม (n.)","ควัน, บุหรี่"],
+      [4,"盐","yán","คำนาม (n.)","เกลือ"],
+      [4,"严格","yán gé","คำคุณศัพท์ (adj.)","เข้มงวด, เคร่งครัด"],
+      [4,"研究","yán jiū","คำกริยา/นาม (v./n.)","วิจัย, ศึกษาค้นคว้า"],
+      [4,"研究生","yán jiū shēng","คำนาม (n.)","นักศึกษาระดับบัณฑิตศึกษา"],
+      [4,"严重","yán zhòng","คำคุณศัพท์ (adj.)","รุนแรง, สาหัส, หนักหน่วง"],
+      [4,"演","yǎn","คำกริยา (v.)","แสดง (ละคร/ภาพยนตร์)"],
+      [4,"演唱","yǎn chàng","คำกริยา (v.)","ร้องเพลงแสดง"],
+      [4,"演出","yǎn chū","คำกริยา/นาม (v./n.)","แสดง, การแสดง"],
+      [4,"眼镜","yǎn jìng","คำนาม (n.)","แว่นตา"],
+      [4,"眼前","yǎn qián","คำนาม (n.)","ตรงหน้า, ในปัจจุบันนี้"],
+      [4,"演员","yǎn yuán","คำนาม (n.)","นักแสดง, ดารา"],
+      [4,"阳光","yáng guāng","คำนาม/คุณศัพท์ (n./adj.)","แสงแดด; ร่าเริงสดใส"],
+      [4,"养成","yǎng chéng","คำกริยา (v.)","บ่มเพาะ, สร้าง (นิสัย)"],
+      [4,"样子","yàng zi","คำนาม (n.)","รูปร่าง, ท่าทาง, ลักษณะ"],
+      [4,"邀请","yāo qǐng","คำกริยา/นาม (v./n.)","เชิญ, คำเชิญ"],
+      [4,"要是","yào shi","คำสันธาน (conj.)","ถ้าหาก, หากว่า"],
+      [4,"钥匙","yào shi","คำนาม (n.)","กุญแจ"],
+      [4,"也许","yě xǔ","คำวิเศษณ์ (adv.)","บางที, อาจจะ"],
+      [4,"夜","yè","คำนาม (n.)","กลางคืน, ยามค่ำคืน"],
+      [4,"夜晚","yè wǎn","คำนาม (n.)","ตอนกลางคืน, ยามค่ำคืน"],
+      [4,"叶子","yè zi","คำนาม (n.)","ใบไม้"],
+      [4,"一切","yí qiè","คำสรรพนาม (pron.)","ทุกสิ่งทุกอย่าง"],
+      [4,"已","yǐ","คำวิเศษณ์ (adv.)","ได้...แล้ว"],
+      [4,"以内","yǐ nèi","คำนาม (n.)","ภายใน (เวลา/ขอบเขต)"],
+      [4,"意见","yì jiàn","คำนาม (n.)","ความคิดเห็น, ข้อเสนอแนะ"],
+      [4,"一生","yì shēng","คำนาม (n.)","ตลอดชีวิต, ชั่วชีวิต"],
+      [4,"艺术","yì shù","คำนาม (n.)","ศิลปะ"],
+      [4,"因此","yīn cǐ","คำสันธาน (conj.)","ดังนั้น, ด้วยเหตุนี้"],
+      [4,"引起","yǐn qǐ","คำกริยา (v.)","ก่อให้เกิด, ดึงดูด"],
+      [4,"印象","yìn xiàng","คำนาม (n.)","ความประทับใจ, ภาพจำ"],
+      [4,"赢","yíng","คำกริยา (v.)","ชนะ"],
+      [4,"赢得","yíng dé","คำกริยา (v.)","ได้รับชัยชนะ, คว้ามาได้"],
+      [4,"应聘","yìng pìn","คำกริยา (v.)","สมัครงาน"],
+      [4,"勇敢","yǒng gǎn","คำคุณศัพท์ (adj.)","กล้าหาญ"],
+      [4,"永远","yǒng yuǎn","คำวิเศษณ์ (adv.)","ตลอดไป, ชั่วนิรันดร์"],
+      [4,"用来","yòng lái","คำกริยา (v.)","ใช้เพื่อ, ใช้สำหรับ"],
+      [4,"用于","yòng yú","คำกริยา (v.)","ใช้ใน, ใช้กับ"],
+      [4,"优点","yōu diǎn","คำนาม (n.)","ข้อดี, จุดเด่น"],
+      [4,"幽默","yōu mò","คำคุณศัพท์ (adj.)","มีอารมณ์ขัน, ตลกขบขัน"],
+      [4,"优秀","yōu xiù","คำคุณศัพท์ (adj.)","ดีเด่น, ยอดเยี่ยม"],
+      [4,"由","yóu","คำบุพบท (prep.)","โดย, จาก"],
+      [4,"油","yóu","คำนาม (n.)","น้ำมัน, ไขมัน"],
+      [4,"尤其","yóu qí","คำวิเศษณ์ (adv.)","โดยเฉพาะอย่างยิ่ง"],
+      [4,"游玩","yóu wán","คำกริยา (v.)","เที่ยวเล่น, ท่องเที่ยว"],
+      [4,"由于","yóu yú","คำบุพบท/สันธาน (prep./conj.)","เนื่องจาก, เพราะว่า"],
+      [4,"友好","yǒu hǎo","คำคุณศัพท์ (adj.)","เป็นมิตร, มีไมตรีจิต"],
+      [4,"友情","yǒu qíng","คำนาม (n.)","มิตรภาพ, น้ำใจไมตรี"],
+      [4,"有趣","yǒu qù","คำคุณศัพท์ (adj.)","น่าสนใจ, สนุกสนาน"],
+      [4,"有效","yǒu xiào","คำคุณศัพท์ (adj.)","มีประสิทธิภาพ, ใช้ได้ผล"],
+      [4,"友谊","yǒu yì","คำนาม (n.)","มิตรภาพ"],
+      [4,"有着","yǒu zhe","คำกริยา (v.)","มี, ครอบครอง"],
+      [4,"愉快","yú kuài","คำคุณศัพท์ (adj.)","เบิกบานใจ, มีความสุข, ยินดี"],
+      [4,"于是","yú shì","คำสันธาน (conj.)","ดังนั้น, จึง, แล้วก็"],
+      [4,"与","yǔ","คำบุพบท/สันธาน (prep./conj.)","กับ, และ"],
+      [4,"语法","yǔ fǎ","คำนาม (n.)","ไวยากรณ์"],
+      [4,"预习","yù xí","คำกริยา (v.)","เตรียมตัวก่อนเรียน, ทบทวนล่วงหน้า"],
+      [4,"原来","yuán lái","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","ที่แท้ก็, เดิมที"],
+      [4,"原谅","yuán liàng","คำกริยา (v.)","ให้อภัย, ยกโทษ"],
+      [4,"原因","yuán yīn","คำนาม (n.)","สาเหตุ, เหตุผล"],
+      [4,"远离","yuǎn lí","คำกริยา (v.)","อยู่ห่างไกลจาก, หลีกหนี"],
+      [4,"院长","yuàn zhǎng","คำนาม (n.)","คณบดี, ผู้อำนวยการ"],
+      [4,"院子","yuàn zi","คำนาม (n.)","ลานบ้าน, สนามในบริเวณบ้าน"],
+      [4,"约","yuē","คำกริยา/วิเศษณ์ (v./adv.)","นัดหมาย; ประมาณ"],
+      [4,"约会","yuē huì","คำนาม/กริยา (n./v.)","การนัดพบ, ออกเดต"],
+      [4,"月饼","yuè bǐng","คำนาม (n.)","ขนมไหว้พระจันทร์"],
+      [4,"阅读","yuè dú","คำกริยา/นาม (v./n.)","อ่าน, การอ่าน"],
+      [4,"月份","yuè fèn","คำนาม (n.)","เดือน"],
+      [4,"云","yún","คำนาม (n.)","เมฆ, ก้อนเมฆ"],
+      [4,"允许","yǔn xǔ","คำกริยา (v.)","อนุญาต, ยินยอม"],
+      [4,"杂志","zá zhì","คำนาม (n.)","นิตยสาร"],
+      [4,"再次","zài cì","คำวิเศษณ์ (adv.)","อีกครั้งหนึ่ง"],
+      [4,"再说","zài shuō","คำกริยา/สันธาน (v./conj.)","ค่อยว่ากันทีหลัง; อีกอย่างหนึ่ง"],
+      [4,"暂时","zàn shí","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","ชั่วคราว"],
+      [4,"暂停","zàn tíng","คำกริยา (v.)","หยุดชั่วคราว, พักชั่วคราว"],
+      [4,"早餐","zǎo cān","คำนาม (n.)","อาหารเช้า, มื้อเช้า"],
+      [4,"早晨","zǎo chen","คำนาม (n.)","ตอนเช้า, รุ่งเช้า"],
+      [4,"责任","zé rèn","คำนาม (n.)","ความรับผิดชอบ, หน้าที่"],
+      [4,"增加","zēng jiā","คำกริยา (v.)","เพิ่มขึ้น, เพิ่มเติม"],
+      [4,"增长","zēng zhǎng","คำกริยา (v.)","เติบโตขึ้น, เพิ่มพูน"],
+      [4,"招聘","zhāo pìn","คำกริยา (v.)","รับสมัครงาน"],
+      [4,"着","zháo / zhe","คำกริยา/ช่วย (v./part.)","ติดไฟ, หลับ; กำลัง...อยู่"],
+      [4,"着火","zháo huǒ","คำกริยา (v.)","ไฟไหม้, ติดไฟ"],
+      [4,"者","zhě","คำเสริมท้าย (suf.)","ผู้ที่, นัก..."],
+      [4,"真正","zhēn zhèng","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","แท้จริง, อย่างแท้จริง"],
+      [4,"整","zhěng","คำคุณศัพท์ (adj.)","ทั้ง, เต็ม, เรียบร้อย"],
+      [4,"整个","zhěng gè","คำคุณศัพท์ (adj.)","ทั้งหมด, ทั้งอัน"],
+      [4,"整理","zhěng lǐ","คำกริยา (v.)","จัดระเบียบ, เรียบเรียง, เก็บกวาด"],
+      [4,"证","zhèng","คำนาม (n.)","บัตร, ใบรับรอง, หลักฐาน"],
+      [4,"正常","zhèng cháng","คำคุณศัพท์ (adj.)","ปกติ, ธรรมดา"],
+      [4,"正好","zhèng hǎo","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","พอดี, ประจวบเหมาะ"],
+      [4,"证件","zhèng jiàn","คำนาม (n.)","เอกสารสำคัญ, บัตรประจำตัว"],
+      [4,"证明","zhèng míng","คำกริยา/นาม (v./n.)","พิสูจน์, รับรอง, หลักฐาน"],
+      [4,"正确","zhèng què","คำคุณศัพท์ (adj.)","ถูกต้อง"],
+      [4,"正式","zhèng shì","คำคุณศัพท์ (adj.)","เป็นทางการ"],
+      [4,"之","zhī","คำช่วย (part.)","ของ, แห่ง (ภาษาเขียน)"],
+      [4,"支持","zhī chí","คำกริยา (v.)","สนับสนุน"],
+      [4,"支付","zhī fù","คำกริยา (v.)","ชำระเงิน, จ่ายเงิน"],
+      [4,"之后","zhī hòu","คำนาม (n.)","หลังจากนั้น, ภายหลัง"],
+      [4,"之间","zhī jiān","คำนาม (n.)","ระหว่าง"],
+      [4,"之前","zhī qián","คำนาม (n.)","ก่อนหน้านั้น, ก่อน"],
+      [4,"知识","zhī shi","คำนาม (n.)","ความรู้"],
+      [4,"之中","zhī zhōng","คำนาม (n.)","ในระหว่าง, ท่ามกลาง"],
+      [4,"值","zhí","คำกริยา/คุณศัพท์ (v./adj.)","มีค่า, คุ้มค่า; เข้าเวร"],
+      [4,"值得","zhí dé","คำกริยา (v.)","คุ้มค่า, สมควรแก่"],
+      [4,"直接","zhí jiē","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","โดยตรง"],
+      [4,"植物","zhí wù","คำนาม (n.)","พืช, พฤกษา"],
+      [4,"职业","zhí yè","คำนาม (n.)","อาชีพ"],
+      [4,"指","zhǐ","คำกริยา/นาม (v./n.)","ชี้; นิ้ว"],
+      [4,"指出","zhǐ chū","คำกริยา (v.)","ชี้ให้เห็น, ระบุ"],
+      [4,"只好","zhǐ hǎo","คำวิเศษณ์ (adv.)","จำต้อง, จำใจต้อง"],
+      [4,"纸巾","zhǐ jīn","คำนาม (n.)","กระดาษทิชชู่"],
+      [4,"质量","zhì liàng","คำนาม (n.)","คุณภาพ; มวล"],
+      [4,"至少","zhì shǎo","คำวิเศษณ์ (adv.)","อย่างน้อย"],
+      [4,"中餐","zhōng cān","คำนาม (n.)","อาหารกลางวัน; อาหารจีน"],
+      [4,"中年","zhōng nián","คำนาม (n.)","วัยกลางคน"],
+      [4,"种","zhòng / zhǒng","คำกริยา/ลักษณนาม (v./mw.)","ปลูก; ชนิด, ประเภท"],
+      [4,"重点","zhòng diǎn","คำนาม/วิเศษณ์ (n./adv.)","จุดสำคัญ, ประเด็นหลัก"],
+      [4,"重视","zhòng shì","คำกริยา (v.)","ให้ความสำคัญ"],
+      [4,"周围","zhōu wéi","คำนาม (n.)","รอบๆ, บริเวณโดยรอบ"],
+      [4,"主意","zhǔ yi","คำนาม (n.)","ความคิด, ไอเดีย"],
+      [4,"祝","zhù","คำกริยา (v.)","อวยพร"],
+      [4,"祝贺","zhù hè","คำกริยา (v.)","แสดงความยินดี"],
+      [4,"著名","zhù míng","คำคุณศัพท์ (adj.)","มีชื่อเสียง, โด่งดัง"],
+      [4,"专门","zhuān mén","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","โดยเฉพาะ, เฉพาะทาง"],
+      [4,"专业","zhuān yè","คำนาม/คุณศัพท์ (n./adj.)","สาขาวิชา, เอก; มืออาชีพ"],
+      [4,"转","zhuǎn / zhuàn","คำกริยา (v.)","เลี้ยว, เปลี่ยน, ส่งต่อ; หมุน"],
+      [4,"转发","zhuǎn fā","คำกริยา (v.)","ส่งต่อ, แชร์ต่อ"],
+      [4,"转机","zhuǎn jī","คำกริยา/นาม (v./n.)","เปลี่ยนเครื่องบิน, ต่อเครื่อง; จุดเปลี่ยนที่ดี"],
+      [4,"赚","zhuàn","คำกริยา (v.)","หาเงิน, ได้กำไร"],
+      [4,"装","zhuāng","คำกริยา/นาม (v./n.)","บรรจุ, ติดตั้ง, แกล้งทำ; เครื่องแต่งกาย"],
+      [4,"准","zhǔn","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","แม่นยำ, ตรงเวลา, อนุญาต"],
+      [4,"准确","zhǔn què","คำคุณศัพท์ (adj.)","แม่นยำ, ถูกต้อง"],
+      [4,"准时","zhǔn shí","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","ตรงเวลา"],
+      [4,"资料","zī liào","คำนาม (n.)","ข้อมูล, เอกสารอ้างอิง"],
+      [4,"仔细","zǐ xì","คำคุณศัพท์ (adj.)","ละเอียดรอบคอบ, ถี่ถ้วน"],
+      [4,"自","zì","คำบุพบท/สรรพนาม (prep./pron.)","ด้วยตนเอง, ตั้งแต่, จาก"],
+      [4,"自然","zì rán","คำนาม/คุณศัพท์/วิเศษณ์ (n./adj./adv.)","ธรรมชาติ, เป็นธรรมชาติ, โดยธรรมชาติ"],
+      [4,"自习","zì xí","คำกริยา (v.)","ทบทวนบทเรียนด้วยตนเอง"],
+      [4,"自信","zì xìn","คำคุณศัพท์/นาม (adj./n.)","มั่นใจในตนเอง, ความเชื่อมั่น"],
+      [4,"自学","zì xué","คำกริยา (v.)","เรียนรู้ด้วยตนเอง"],
+      [4,"总结","zǒng jié","คำกริยา/นาม (v./n.)","สรุป, บทสรุป"],
+      [4,"租","zū","คำกริยา (v.)","เช่า"],
+      [4,"组","zǔ","คำนาม/กริยา/ลักษณนาม (n./v./mw.)","กลุ่ม, ชุด; จัดตั้ง"],
+      [4,"最终","zuì zhōng","คำนาม/วิเศษณ์ (n./adv.)","ในที่สุด, ท้ายที่สุด"],
+      [4,"尊重","zūn zhòng","คำกริยา/คุณศัพท์ (v./adj.)","เคารพ, ให้เกียรติ"],
+      [4,"左右","zuǒ yòu","คำนาม (n.)","ซ้ายขวา; ประมาณ, ราวๆ"],
+      [4,"座","zuò","คำลักษณนาม/นาม (mw./n.)","หลัง, แห่ง (ภูเขา/อาคาร); ที่นั่ง"],
+      [4,"做法","zuò fǎ","คำนาม (n.)","วิธีการทำ, แนวทางปฏิบัติ"],
+      [4,"作家","zuò jiā","คำนาม (n.)","นักเขียน, นักประพันธ์"],
+      [4,"做梦","zuò mèng","คำกริยา (v.)","ฝัน, ฝันกลางวัน"],
+      [4,"作品","zuò pǐn","คำนาม (n.)","ผลงาน (ศิลปะ/วรรณกรรม)"],
+      [4,"作为","zuò wéi","คำบุพบท/นาม (prep./n.)","ในฐานะที่; ผลงาน"],
+      [4,"座位","zuò wèi","คำนาม (n.)","ที่นั่ง"],
+      [4,"作文","zuò wén","คำนาม/กริยา (n./v.)","เรียงความ, เขียนเรียงความ"],
+      [4,"作用","zuò yòng","คำนาม/กริยา (n./v.)","บทบาท, ผลกระทบ, หน้าที่"],
+      [4,"作者","zuò zhě","คำนาม (n.)","ผู้เขียน, ผู้แต่ง"]
+    ];
+
+    // Level Color Configuration: HSK 1 = Red, HSK 2 = Yellow, HSK 3 = Orange, HSK 4 = Green
+    const LEVEL_STYLES = {
+      1: { hex: "#f87171", badge: "bg-red-500/15 text-red-300 border-red-400/25", pillActive: "bg-red-500/15 text-red-200 border-red-400/50" },
+      2: { hex: "#facc15", badge: "bg-yellow-500/15 text-yellow-300 border-yellow-400/25", pillActive: "bg-yellow-500/15 text-yellow-200 border-yellow-400/50" },
+      3: { hex: "#fb923c", badge: "bg-orange-500/15 text-orange-300 border-orange-400/25", pillActive: "bg-orange-500/15 text-orange-200 border-orange-400/50" },
+      4: { hex: "#4ade80", badge: "bg-green-500/15 text-green-300 border-green-400/25", pillActive: "bg-green-500/15 text-green-200 border-green-400/50" }
+    };
+
+    // Deduplicate across levels while preserving all HSK levels a word belongs to
+    const masterMap = new Map();
+    RAW_VOCAB.forEach((row, idx) => {
+      const [lvl, hanzi, pinyin, pos, thai] = row;
+      if (!masterMap.has(hanzi)) {
+        masterMap.set(hanzi, {
+          id: hanzi,
+          index: idx + 1,
+          hanzi,
+          pinyin,
+          pos,
+          thai,
+          levels: [lvl],
+          primaryLevel: lvl,
+          chars: Array.from(hanzi),
+          isSingle: Array.from(hanzi).length === 1,
+          isVirtualRoot: false
+        });
+      } else {
+        const existing = masterMap.get(hanzi);
+        if (!existing.levels.includes(lvl)) {
+          existing.levels.push(lvl);
+          existing.levels.sort((a, b) => a - b);
+          existing.primaryLevel = existing.levels[0];
+        }
+        // Merge distinct meanings if applicable
+        if (!existing.thai.includes(thai) && thai.length > 1) {
+          existing.thai = `${existing.thai}; ${thai}`;
+        }
+      }
+    });
+
+    // Global character -> all words containing that character (across all 2,000 entries)
+    const globalCharToWords = new Map();
+    masterMap.forEach(w => {
+      w.chars.forEach(ch => {
+        if (!globalCharToWords.has(ch)) globalCharToWords.set(ch, []);
+        globalCharToWords.get(ch).push(w.hanzi);
+      });
+    });
+
+    // Create virtual root character entries for characters that appear in >= 2 compounds
+    // but aren't standalone entries in HSK 1-4
+    globalCharToWords.forEach((wordList, ch) => {
+      if (!masterMap.has(ch) && wordList.length >= 2) {
+        const childObjs = wordList.map(w => masterMap.get(w));
+        const allChildLevels = Array.from(new Set(childObjs.flatMap(c => c.levels))).sort((a, b) => a - b);
+        const sample = childObjs[0];
+        const charIdx = sample.chars.indexOf(ch);
+        const pinyinParts = sample.pinyin.split("/")[0].trim().split(/\s+/);
+        const inferredPinyin = (charIdx >= 0 && pinyinParts[charIdx]) ? pinyinParts[charIdx] : "—";
+
+        masterMap.set(ch, {
+          id: ch,
+          index: 9000 + masterMap.size,
+          hanzi: ch,
+          pinyin: inferredPinyin,
+          pos: "อักษรรากศัพท์ (Root)",
+          thai: `อักษรรากศัพท์ร่วม`,
+          levels: allChildLevels,
+          primaryLevel: allChildLevels[0],
+          chars: [ch],
+          isSingle: true,
+          isVirtualRoot: true
+        });
+      }
+    });
+
+    // Application State
+    let activeLevels = new Set([1, 2, 3, 4]);
+    let selectedWordId = "爱";
+    let graphScope = "SMART"; // SMART | HUBS_ONLY | LOCAL | ALL
+    let showPinyin = true;
+    let sidebarCategory = "ALL";
+    let currentView = "graph";
+    let currentZoomScale = 1;
+    let simulation = null;
+    let svgSelection = null;
+    let zoomBehavior = null;
+
+    // Helper: Render compact HSK badges HTML
+    function renderLevelBadgesHTML(levels, tiny = false) {
+      return levels.map(l => {
+        const st = LEVEL_STYLES[l] || LEVEL_STYLES[4];
+        const sizeCls = tiny ? "text-[9px] px-1 py-0 leading-4" : "text-[10px] px-1.5 py-0.5 leading-none";
+        return `<span class="inline-flex items-center rounded border font-mono font-medium ${st.badge} ${sizeCls}">H${l}</span>`;
+      }).join("");
+    }
+
+    // Dynamic Subset Builder based on currently toggled HSK Levels
+    function getActiveDataset() {
+      const activeWords = [];
+      const activeMap = new Map();
+
+      // First pass: real words matching any active HSK level
+      masterMap.forEach(w => {
+        if (!w.isVirtualRoot && w.levels.some(l => activeLevels.has(l))) {
+          const matchingLevels = w.levels.filter(l => activeLevels.has(l));
+          const copy = {
+            ...w,
+            activeLevels: matchingLevels,
+            activePrimaryLevel: matchingLevels[0],
+            neighbors: [],
+            compoundWords: [],
+            sharedCharMap: new Map()
+          };
+          activeWords.push(copy);
+          activeMap.set(copy.hanzi, copy);
+        }
+      });
+
+      // Map character -> active words
+      const activeCharToWords = new Map();
+      activeWords.forEach(w => {
+        w.chars.forEach(ch => {
+          if (!activeCharToWords.has(ch)) activeCharToWords.set(ch, []);
+          activeCharToWords.get(ch).push(w.hanzi);
+        });
+      });
+
+      // Second pass: add virtual roots if they connect >= 2 active words
+      activeCharToWords.forEach((wordList, ch) => {
+        if (!activeMap.has(ch) && wordList.length >= 2) {
+          const vBase = masterMap.get(ch);
+          const childLevels = Array.from(new Set(
+            wordList.flatMap(w => activeMap.get(w).activeLevels)
+          )).sort((a, b) => a - b);
+
+          const vCopy = {
+            ...(vBase || {
+              id: ch,
+              index: 9999,
+              hanzi: ch,
+              pinyin: "—",
+              pos: "อักษรรากศัพท์ (Root)",
+              thai: "อักษรรากศัพท์ร่วม",
+              levels: childLevels,
+              primaryLevel: childLevels[0],
+              chars: [ch],
+              isSingle: true,
+              isVirtualRoot: true
+            }),
+            activeLevels: childLevels,
+            activePrimaryLevel: childLevels[0],
+            neighbors: [],
+            compoundWords: [],
+            sharedCharMap: new Map()
+          };
+          activeWords.push(vCopy);
+          activeMap.set(ch, vCopy);
+        }
+      });
+
+      // Build links for active dataset
+      const links = [];
+      const linkKeys = new Set();
+
+      activeWords.forEach(w => {
+        const neighborSet = new Set();
+        w.chars.forEach(ch => {
+          const peers = activeCharToWords.get(ch) || [];
+          peers.forEach(peerId => {
+            if (peerId !== w.hanzi && activeMap.has(peerId)) {
+              neighborSet.add(peerId);
+              if (!w.sharedCharMap.has(peerId)) w.sharedCharMap.set(peerId, []);
+              w.sharedCharMap.get(peerId).push(ch);
+
+              const pairKey = [w.hanzi, peerId].sort().join("||");
+              if (!linkKeys.has(pairKey)) {
+                linkKeys.add(pairKey);
+                links.push({ source: w.hanzi, target: peerId, sharedChar: ch });
+              }
+            }
+          });
+        });
+        w.neighbors = Array.from(neighborSet);
+        w.compoundWords = (activeCharToWords.get(w.hanzi) || []).filter(id => id !== w.hanzi && activeMap.has(id));
+      });
+
+      const rootHubs = activeWords.filter(w => w.isSingle && w.compoundWords.length >= 1);
+      const realCount = activeWords.filter(w => !w.isVirtualRoot).length;
+
+      return { activeWords, activeMap, links, rootHubs, realCount };
+    }
+
+    // =========================================================================
+    // HSK LEVEL TOGGLE CONTROLS
+    // =========================================================================
+    function updateLevelToggleUI() {
+      [1, 2, 3, 4].forEach(lvl => {
+        const btn = document.getElementById(`lvl-btn-${lvl}`);
+        const isActive = activeLevels.has(lvl);
+        if (isActive) {
+          btn.className = `px-2.5 py-1 rounded-full text-[11px] font-medium border transition flex items-center gap-1.5 ${LEVEL_STYLES[lvl].pillActive}`;
+        } else {
+          btn.className = `px-2.5 py-1 rounded-full text-[11px] font-medium border border-white/[0.06] bg-transparent text-zinc-500 hover:text-zinc-300 transition flex items-center gap-1.5 opacity-55`;
+        }
+      });
+
+      const allBtn = document.getElementById("lvl-btn-all");
+      if (activeLevels.size === 4) {
+        allBtn.className = "px-2.5 py-1 rounded-full text-[11px] font-medium text-white bg-white/[0.12] border border-white/[0.15] transition";
+      } else {
+        allBtn.className = "px-2.5 py-1 rounded-full text-[11px] font-medium text-zinc-400 hover:text-white bg-white/[0.03] border border-white/[0.07] transition";
+      }
+    }
+
+    function toggleHskLevel(lvl) {
+      if (activeLevels.has(lvl)) {
+        if (activeLevels.size === 1) {
+          showToast("ต้องเปิดไว้อย่างน้อย 1 ระดับ HSK");
+          return;
+        }
+        activeLevels.delete(lvl);
+      } else {
+        activeLevels.add(lvl);
+      }
+      updateLevelToggleUI();
+      refreshAllViews();
+    }
+
+    function selectAllLevels() {
+      activeLevels = new Set([1, 2, 3, 4]);
+      updateLevelToggleUI();
+      refreshAllViews();
+    }
+
+    // =========================================================================
+    // MARKDOWN GENERATOR (STRICTLY 4 FIELDS + CHARACTER LINKS)
+    // =========================================================================
+    function generateNoteMarkdown(wordObj) {
+      const charWikiLinks = wordObj.chars.map(c => `[[${c}]]`).join(" ");
+      const compounds = wordObj.isSingle ? wordObj.compoundWords : wordObj.neighbors;
+      const relatedWikiLinks = compounds.map(n => `[[${n}]]`).join(" ");
+      const linkLabel = wordObj.isSingle ? "คำผสมที่เกิดจากตัวอักษรนี้" : "คำที่ใช้อักษรร่วมกัน";
+      return `# ${wordObj.hanzi}
+
+- **ตัวอักษรจีน**: ${wordObj.hanzi}
+- **พินอิน**: ${wordObj.pinyin}
+- **ชนิดของคำ**: ${wordObj.pos}
+- **ความหมายภาษาไทย**: ${wordObj.thai}
+
+## การเชื่อมโยงอักษรจีน
+- อักษรประกอบ: ${charWikiLinks}
+${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
+`;
+    }
+
+    // =========================================================================
+    // RIGHT NOTE INSPECTOR (STRICTLY 4 FIELDS + COMPOUNDS WITH HSK BADGES)
+    // =========================================================================
+    function selectWord(hanzi, focusGraph = true) {
+      const dataset = getActiveDataset();
+      const w = dataset.activeMap.get(hanzi) || dataset.activeWords[0];
+      if (!w) return;
+
+      selectedWordId = w.hanzi;
+
+      document.getElementById("note-filename").textContent = `${w.hanzi}.md`;
+      document.getElementById("note-level-badges").innerHTML = renderLevelBadgesHTML(w.activeLevels || w.levels);
+      document.getElementById("note-hanzi").textContent = w.hanzi;
+      document.getElementById("note-meta").textContent = w.isVirtualRoot ? "รากศัพท์ร่วม" : (w.isSingle ? "คำเดี่ยว / รากศัพท์" : "คำผสม");
+
+      document.getElementById("field-hanzi").textContent = w.hanzi;
+      const pinyinEl = document.getElementById("field-pinyin");
+      const peekBtn = document.getElementById("btn-peek-pinyin");
+      if (showPinyin) {
+        pinyinEl.textContent = w.pinyin;
+        pinyinEl.className = "text-sm font-medium text-zinc-100";
+        peekBtn.classList.add("hidden");
+      } else {
+        pinyinEl.textContent = "••••";
+        pinyinEl.dataset.actual = w.pinyin;
+        pinyinEl.className = "text-sm font-mono text-zinc-600 tracking-widest";
+        peekBtn.classList.remove("hidden");
+      }
+      document.getElementById("field-pos").textContent = w.pos;
+      document.getElementById("field-thai").textContent = w.thai;
+
+      // Component Characters
+      const compContainer = document.getElementById("component-links");
+      compContainer.innerHTML = "";
+      w.chars.forEach(ch => {
+        const chObj = dataset.activeMap.get(ch);
+        const hubCount = chObj ? chObj.compoundWords.length : 0;
+        const btn = document.createElement("button");
+        btn.className = "wiki-link px-2.5 py-1 text-xs hanzi inline-flex items-center gap-1.5 text-zinc-200";
+        btn.innerHTML = `<span>${ch}</span>${hubCount > 0 ? `<span class="text-[10px] font-mono text-zinc-500">${hubCount}</span>` : ''}`;
+        btn.onclick = () => {
+          if (chObj) {
+            selectWord(ch);
+          } else {
+            document.getElementById("search-input").value = ch;
+            refreshAllViews();
+          }
+        };
+        compContainer.appendChild(btn);
+      });
+
+      // Related / Compound words with HSK badges
+      const relContainer = document.getElementById("related-links");
+      const relTitle = document.getElementById("related-links-title");
+      relContainer.innerHTML = "";
+
+      const listToShow = w.isSingle ? w.compoundWords : w.neighbors;
+      relTitle.textContent = w.isSingle
+        ? `คำผสมจากตัว "${w.hanzi}" (ในระดับที่เปิด)`
+        : `คำที่ใช้อักษรร่วมกัน`;
+      document.getElementById("link-count-badge").textContent = `${listToShow.length} คำ`;
+
+      if (listToShow.length === 0) {
+        relContainer.innerHTML = `<span class="text-xs text-zinc-600">ไม่มีคำผสมอื่นในระดับ HSK ที่เปิดอยู่</span>`;
+      } else {
+        listToShow.forEach(peerId => {
+          const peerObj = dataset.activeMap.get(peerId);
+          if (!peerObj) return;
+          const badges = renderLevelBadgesHTML(peerObj.activeLevels || peerObj.levels, true);
+          const btn = document.createElement("button");
+          btn.className = "wiki-link w-full text-left px-3 py-2 flex items-center justify-between gap-2";
+          btn.innerHTML = `
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="hanzi font-medium text-sm text-zinc-100">${peerObj.hanzi}</span>
+                ${showPinyin ? `<span class="text-[11px] text-zinc-400">${peerObj.pinyin}</span>` : ''}
+              </div>
+              <p class="text-[11px] text-zinc-400 truncate mt-0.5">${peerObj.thai}</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">${badges}</div>
+          `;
+          btn.onclick = () => selectWord(peerObj.hanzi);
+          relContainer.appendChild(btn);
+        });
+      }
+
+      document.getElementById("raw-md-preview").textContent = generateNoteMarkdown(w);
+
+      // Highlight in sidebar
+      document.querySelectorAll(".sidebar-item").forEach(el => {
+        el.classList.toggle("bg-white/[0.06]", el.dataset.id === w.hanzi);
+      });
+
+      if (graphScope === "LOCAL" && currentView === "graph") {
+        renderGraph(dataset);
+      } else if (focusGraph && currentView === "graph") {
+        highlightGraphNode(w.hanzi, dataset);
+      }
+    }
+
+    function peekNotePinyin() {
+      const pinyinEl = document.getElementById("field-pinyin");
+      const peekBtn = document.getElementById("btn-peek-pinyin");
+      if (pinyinEl && pinyinEl.dataset.actual) {
+        pinyinEl.textContent = pinyinEl.dataset.actual;
+        pinyinEl.className = "text-sm font-medium text-zinc-100";
+        peekBtn.classList.add("hidden");
+      }
+    }
+
+    function focusLocalGraphForCurrent() {
+      setGraphScope("LOCAL");
+      if (currentView !== "graph") {
+        switchView("graph");
+      }
+    }
+
+    // =========================================================================
+    // SIDEBAR, HUBS VIEW & TABLE VIEW RENDERERS
+    // =========================================================================
+    function setSidebarCategory(cat) {
+      sidebarCategory = cat;
+      const pills = {
+        ALL: document.getElementById("pill-all"),
+        HUBS: document.getElementById("pill-hubs"),
+        SINGLE: document.getElementById("pill-single"),
+        COMPOUND: document.getElementById("pill-compound")
+      };
+      Object.entries(pills).forEach(([key, el]) => {
+        if (!el) return;
+        el.className = key === cat
+          ? "py-1 rounded-md font-medium bg-white/[0.1] text-white transition"
+          : "py-1 rounded-md font-medium text-zinc-500 hover:text-zinc-200 transition";
+      });
+      refreshAllViews();
+    }
+
+    function clearSearch() {
+      document.getElementById("search-input").value = "";
+      refreshAllViews();
+    }
+
+    function getFilteredWords(dataset) {
+      const query = document.getElementById("search-input").value.trim().toLowerCase();
+      document.getElementById("clear-search").classList.toggle("hidden", query.length === 0);
+
+      let list = dataset.activeWords;
+
+      if (sidebarCategory === "HUBS") {
+        list = dataset.rootHubs;
+      } else if (sidebarCategory === "SINGLE") {
+        list = list.filter(w => w.isSingle);
+      } else if (sidebarCategory === "COMPOUND") {
+        list = list.filter(w => !w.isSingle);
+      }
+
+      if (query) {
+        list = list.filter(w =>
+          w.hanzi.includes(query) ||
+          w.pinyin.toLowerCase().includes(query) ||
+          w.thai.toLowerCase().includes(query)
+        );
+      }
+
+      if (sidebarCategory === "HUBS") {
+        list = [...list].sort((a, b) => b.compoundWords.length - a.compoundWords.length);
+      }
+
+      return list;
+    }
+
+    function renderSidebar(words) {
+      const container = document.getElementById("word-list-sidebar");
+      document.getElementById("sidebar-count").textContent = `${words.length.toLocaleString()} รายการ`;
+
+      const fragment = document.createDocumentFragment();
+      // Render up to 600 items smoothly in DOM (search filters down instantly)
+      const cap = words.slice(0, 600);
+
+      cap.forEach(w => {
+        const div = document.createElement("div");
+        const isSelected = w.hanzi === selectedWordId;
+        const count = w.isSingle ? w.compoundWords.length : w.neighbors.length;
+
+        div.className = `sidebar-item px-3.5 py-2.5 cursor-pointer hover:bg-white/[0.04] transition flex items-center justify-between gap-2 ${isSelected ? 'bg-white/[0.06]' : ''}`;
+        div.dataset.id = w.hanzi;
+        div.onclick = () => selectWord(w.hanzi);
+
+        const badges = renderLevelBadgesHTML(w.activeLevels || w.levels, true);
+
+        div.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="hanzi font-medium text-sm text-zinc-100">${w.hanzi}</span>
+              ${showPinyin ? `<span class="text-[11px] text-zinc-500">${w.pinyin}</span>` : ''}
+              ${badges}
+            </div>
+            <p class="text-[11px] text-zinc-400 truncate mt-0.5">${w.thai}</p>
+          </div>
+          <span class="text-[10px] font-mono text-zinc-500 shrink-0">${count > 0 ? count : ''}</span>
+        `;
+        fragment.appendChild(div);
+      });
+
+      container.innerHTML = "";
+      container.appendChild(fragment);
+
+      if (words.length > 600) {
+        const more = document.createElement("div");
+        more.className = "px-3.5 py-2.5 text-[11px] text-zinc-500 text-center";
+        more.textContent = `แสดง 600 จาก ${words.length.toLocaleString()} รายการ — พิมพ์ค้นหาเพื่อกรองเพิ่มเติม`;
+        container.appendChild(more);
+      }
+    }
+
+    // VIEW 2: Character Hubs with HSK 1–4 Badges on Every Compound Word
+    function renderHubsView(dataset = getActiveDataset()) {
+      const sortMode = document.getElementById("hub-sort").value;
+      const query = document.getElementById("search-input").value.trim().toLowerCase();
+
+      let hubs = [...dataset.rootHubs];
+      if (query) {
+        hubs = hubs.filter(h =>
+          h.hanzi.includes(query) ||
+          h.pinyin.toLowerCase().includes(query) ||
+          h.thai.toLowerCase().includes(query) ||
+          h.compoundWords.some(cw => {
+            const cObj = dataset.activeMap.get(cw);
+            return cObj && (cObj.hanzi.includes(query) || cObj.thai.toLowerCase().includes(query) || cObj.pinyin.toLowerCase().includes(query));
+          })
+        );
+      }
+
+      if (sortMode === "COUNT_DESC") {
+        hubs.sort((a, b) => b.compoundWords.length - a.compoundWords.length);
+      } else {
+        hubs.sort((a, b) => a.pinyin.localeCompare(b.pinyin));
+      }
+
+      document.getElementById("hubs-count-label").textContent = `รากศัพท์ที่มีคำผสม ${hubs.length} หมวด (จากระดับ HSK ที่เปิดอยู่)`;
+
+      const grid = document.getElementById("hubs-grid");
+      grid.innerHTML = "";
+      const fragment = document.createDocumentFragment();
+
+      // Render top 140 hubs cleanly
+      hubs.slice(0, 140).forEach(hub => {
+        const card = document.createElement("div");
+        card.className = "rounded-2xl bg-[#111115] border border-white/[0.07] p-4 flex flex-col justify-between gap-3.5 hover:border-white/[0.15] transition";
+
+        const hubBadges = renderLevelBadgesHTML(hub.activeLevels || hub.levels, true);
+
+        const compoundChips = hub.compoundWords.map(cw => {
+          const cwObj = dataset.activeMap.get(cw);
+          if (!cwObj) return "";
+          const highlighted = cw.split("").map(ch =>
+            ch === hub.hanzi ? `<span class="text-amber-300 font-semibold">${ch}</span>` : `<span>${ch}</span>`
+          ).join("");
+          const cwBadges = renderLevelBadgesHTML(cwObj.activeLevels || cwObj.levels, true);
+
+          return `
+            <button onclick="selectWord('${cw}', false)" class="wiki-link px-2.5 py-1.5 text-left flex flex-col gap-0.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="hanzi text-xs text-zinc-100">${highlighted}</span>
+                  ${showPinyin ? `<span class="text-[10px] text-zinc-500">${cwObj.pinyin}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-0.5">${cwBadges}</div>
+              </div>
+              <span class="text-[11px] text-zinc-400 truncate max-w-[205px]">${cwObj.thai}</span>
+            </button>
+          `;
+        }).join("");
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3 border-b border-white/[0.05] pb-3">
+            <div class="flex items-center gap-3">
+              <button onclick="selectWord('${hub.hanzi}', false)" class="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.1] flex items-center justify-center hanzi text-2xl font-semibold text-white hover:bg-white/[0.09] transition shrink-0">
+                ${hub.hanzi}
+              </button>
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${showPinyin ? `<span class="text-xs font-medium text-zinc-200">${hub.pinyin}</span>` : ''}
+                  ${hubBadges}
+                  <span class="text-[10px] font-mono text-zinc-500">· ${hub.compoundWords.length} คำผสม</span>
+                </div>
+                <p class="text-xs text-zinc-400 mt-0.5">${hub.thai}</p>
+              </div>
+            </div>
+            <button onclick="openHubInGraph('${hub.hanzi}')" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] text-zinc-300 border border-white/[0.07] transition shrink-0">
+              ดูในกราฟ
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${compoundChips}
+          </div>
+        `;
+        fragment.appendChild(card);
+      });
+
+      grid.appendChild(fragment);
+    }
+
+    function openHubInGraph(hanzi) {
+      selectedWordId = hanzi;
+      setGraphScope("LOCAL");
+      switchView("graph");
+      selectWord(hanzi, true);
+    }
+
+    function renderTableView(words) {
+      document.getElementById("table-count-label").textContent = `${words.length.toLocaleString()} คำ`;
+      const thPinyin = document.getElementById("th-pinyin");
+      if (thPinyin) thPinyin.classList.toggle("hidden", !showPinyin);
+
+      const tbody = document.getElementById("full-table-body");
+      tbody.innerHTML = "";
+      const fragment = document.createDocumentFragment();
+
+      words.slice(0, 500).forEach(w => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-white/[0.03] cursor-pointer transition";
+        tr.onclick = () => selectWord(w.hanzi, false);
+
+        const badges = renderLevelBadgesHTML(w.activeLevels || w.levels, true);
+        const linksHtml = w.chars.map(c => `<span class="hanzi text-zinc-400">${c}</span>`).join(" · ");
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-4 whitespace-nowrap"><div class="flex items-center gap-1">${badges}</div></td>
+          <td class="py-2.5 px-4 hanzi text-sm font-medium text-zinc-100 whitespace-nowrap">${w.hanzi}</td>
+          ${showPinyin ? `<td class="py-2.5 px-4 text-zinc-400 whitespace-nowrap">${w.pinyin}</td>` : ''}
+          <td class="py-2.5 px-4 text-[11px] text-zinc-500 whitespace-nowrap">${w.pos}</td>
+          <td class="py-2.5 px-4 text-zinc-200">${w.thai}</td>
+          <td class="py-2.5 px-4 whitespace-nowrap">${linksHtml}</td>
+        `;
+        fragment.appendChild(tr);
+      });
+
+      tbody.appendChild(fragment);
+    }
+
+    // =========================================================================
+    // D3.JS SLEEK & HIGH-STABILITY FORCE GRAPH
+    // =========================================================================
+    function setGraphScope(mode) {
+      graphScope = mode;
+      const buttons = {
+        SMART: document.getElementById("scope-smart"),
+        HUBS_ONLY: document.getElementById("scope-hubs"),
+        LOCAL: document.getElementById("scope-local"),
+        ALL: document.getElementById("scope-all")
+      };
+      Object.entries(buttons).forEach(([k, btn]) => {
+        if (!btn) return;
+        btn.className = k === mode
+          ? "px-2.5 py-1 rounded-full font-medium bg-white/[0.12] text-white transition"
+          : "px-2.5 py-1 rounded-full font-medium text-zinc-400 hover:text-zinc-200 transition";
+      });
+      renderGraph(getActiveDataset());
+    }
+
+    function toggleGlobalPinyin() {
+      showPinyin = !showPinyin;
+
+      const topBtn = document.getElementById("btn-top-pinyin");
+      const graphBtn = document.getElementById("btn-toggle-pinyin");
+
+      if (topBtn) {
+        topBtn.textContent = showPinyin ? "พินอิน: เปิด" : "พินอิน: ปิด";
+        topBtn.className = showPinyin
+          ? "px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/[0.1] hover:bg-white/[0.16] text-zinc-100 border border-white/[0.1] transition"
+          : "px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-transparent hover:bg-white/[0.05] text-zinc-400 border border-white/[0.08] transition";
+      }
+
+      if (graphBtn) {
+        graphBtn.textContent = showPinyin ? "พินอิน: เปิด" : "พินอิน: ปิด";
+        graphBtn.className = showPinyin
+          ? "px-2.5 py-1 rounded-full text-[11px] text-zinc-100 bg-white/[0.1] hover:bg-white/[0.16] transition"
+          : "px-2.5 py-1 rounded-full text-[11px] text-zinc-400 hover:bg-white/[0.08] transition";
+      }
+
+      // Refresh all active panels so Pinyin toggles cleanly everywhere
+      refreshAllViews();
+    }
+
+    function getGraphSubgraph(dataset) {
+      const query = document.getElementById("search-input").value.trim().toLowerCase();
+      let rawNodes = [];
+
+      // If user typed a search query, center graph around matching nodes + their direct neighbors
+      if (query) {
+        const directMatches = dataset.activeWords.filter(w =>
+          w.hanzi.includes(query) ||
+          w.pinyin.toLowerCase().includes(query) ||
+          w.thai.toLowerCase().includes(query)
+        );
+        const idSet = new Set();
+        directMatches.slice(0, 40).forEach(m => {
+          idSet.add(m.hanzi);
+          m.neighbors.slice(0, 15).forEach(n => idSet.add(n));
+        });
+        rawNodes = Array.from(idSet).map(id => dataset.activeMap.get(id)).filter(Boolean);
+      } else if (graphScope === "LOCAL") {
+        const center = dataset.activeMap.get(selectedWordId) || dataset.rootHubs[0] || dataset.activeWords[0];
+        if (center) {
+          const idSet = new Set([center.hanzi, ...center.neighbors]);
+          // Also include 2nd-degree character links for richness up to 140 nodes
+          center.neighbors.forEach(nid => {
+            if (idSet.size < 130) {
+              const nObj = dataset.activeMap.get(nid);
+              if (nObj && nObj.isSingle) {
+                nObj.neighbors.slice(0, 8).forEach(nn => {
+                  if (idSet.size < 130) idSet.add(nn);
+                });
+              }
+            }
+          });
+          rawNodes = Array.from(idSet).map(id => dataset.activeMap.get(id)).filter(Boolean);
+        }
+      } else if (graphScope === "HUBS_ONLY") {
+        rawNodes = dataset.rootHubs.filter(h => h.compoundWords.length >= 2);
+      } else if (graphScope === "SMART") {
+        // Curated high-connectivity hubs + their compounds (max ~280 nodes for butter-smooth stability)
+        const topHubs = [...dataset.rootHubs]
+          .sort((a, b) => b.compoundWords.length - a.compoundWords.length)
+          .slice(0, 32);
+        const idSet = new Set();
+        topHubs.forEach(h => {
+          idSet.add(h.hanzi);
+          h.compoundWords.slice(0, 10).forEach(cw => idSet.add(cw));
+        });
+        if (dataset.activeMap.has(selectedWordId)) {
+          idSet.add(selectedWordId);
+          dataset.activeMap.get(selectedWordId).neighbors.slice(0, 12).forEach(n => idSet.add(n));
+        }
+        rawNodes = Array.from(idSet).map(id => dataset.activeMap.get(id)).filter(Boolean);
+      } else {
+        // ALL active nodes
+        rawNodes = dataset.activeWords;
+      }
+
+      const nodeSet = new Set(rawNodes.map(n => n.hanzi));
+
+      const nodes = rawNodes.map(w => {
+        const degree = w.isSingle ? w.compoundWords.length : w.neighbors.length;
+        const baseSingle = showPinyin ? 17 : 15;
+        const baseCompound = showPinyin ? 16 : 13.5;
+        const radius = w.isSingle
+          ? Math.min(34, Math.max(16, baseSingle + Math.sqrt(degree) * 3.1))
+          : baseCompound;
+
+        return {
+          id: w.hanzi,
+          hanzi: w.hanzi,
+          pinyin: w.pinyin,
+          thai: w.thai,
+          primaryLevel: w.activePrimaryLevel || w.primaryLevel,
+          levels: w.activeLevels || w.levels,
+          isSingle: w.isSingle,
+          degree,
+          radius
+        };
+      });
+
+      const subLinks = dataset.links
+        .filter(l => {
+          const sId = typeof l.source === "object" ? l.source.id : l.source;
+          const tId = typeof l.target === "object" ? l.target.id : l.target;
+          return nodeSet.has(sId) && nodeSet.has(tId);
+        })
+        .map(l => ({
+          source: typeof l.source === "object" ? l.source.id : l.source,
+          target: typeof l.target === "object" ? l.target.id : l.target,
+          sharedChar: l.sharedChar
+        }));
+
+      return { nodes, links: subLinks };
+    }
+
+    function renderGraph(dataset = getActiveDataset()) {
+      const container = document.getElementById("graph-container");
+      container.innerHTML = "";
+
+      const width = container.clientWidth || 800;
+      const height = container.clientHeight || 600;
+      const { nodes, links } = getGraphSubgraph(dataset);
+
+      document.getElementById("graph-stats").textContent = `${nodes.length} โหนด · ${links.length} เส้น`;
+
+      const svg = d3.select("#graph-container")
+        .append("svg")
+        .attr("viewBox", [0, 0, width, height]);
+
+      svgSelection = svg;
+
+      // Subtle glow filter for selected/hovered nodes
+      const defs = svg.append("defs");
+      const filter = defs.append("filter").attr("id", "node-glow").attr("x", "-40%").attr("y", "-40%").attr("width", "180%").attr("height", "180%");
+      filter.append("feGaussianBlur").attr("stdDeviation", "3").attr("result", "coloredBlur");
+      const feMerge = filter.append("feMerge");
+      feMerge.append("feMergeNode").attr("in", "coloredBlur");
+      feMerge.append("feMergeNode").attr("in", "SourceGraphic");
+
+      const g = svg.append("g");
+
+      zoomBehavior = d3.zoom()
+        .scaleExtent([0.12, 4.5])
+        .on("zoom", (event) => {
+          g.attr("transform", event.transform);
+          currentZoomScale = event.transform.k;
+          g.selectAll(".node-pinyin")
+            .style("display", d => (showPinyin && (d.radius >= 16 || currentZoomScale >= 0.72)) ? "block" : "none");
+          g.selectAll(".node-hanzi")
+            .attr("dy", d => (showPinyin && (d.radius >= 16 || currentZoomScale >= 0.72)) ? "-0.18em" : "0.35em");
+        });
+
+      svg.call(zoomBehavior);
+
+      // Adaptive Physics for Rock-Solid Stability
+      const nCount = nodes.length;
+      const chargeStrength = nCount > 600 ? -85 : nCount > 250 ? -135 : -210;
+      const linkDist = nCount > 600 ? 45 : nCount > 250 ? 58 : 74;
+
+      simulation = d3.forceSimulation(nodes)
+        .alphaDecay(0.032) // Settles cleanly and quickly without endless jitter
+        .velocityDecay(0.45) // High damping for smooth motion
+        .force("link", d3.forceLink(links).id(d => d.id).distance(linkDist).strength(0.42))
+        .force("charge", d3.forceManyBody().strength(chargeStrength).distanceMax(420))
+        .force("center", d3.forceCenter(width / 2, height / 2))
+        .force("x", d3.forceX(width / 2).strength(0.045))
+        .force("y", d3.forceY(height / 2).strength(0.045))
+        .force("collide", d3.forceCollide().radius(d => d.radius + 5).iterations(2));
+
+      // Pre-warm layout ticks so the graph appears immediately organized!
+      const warmupTicks = Math.min(90, Math.max(30, Math.floor(14000 / Math.max(1, nCount))));
+      simulation.tick(warmupTicks);
+
+      // Hairline links
+      const link = g.append("g")
+        .selectAll("line")
+        .data(links)
+        .join("line")
+        .attr("stroke", "rgba(255, 255, 255, 0.08)")
+        .attr("stroke-width", 0.9);
+
+      // Node groups
+      const node = g.append("g")
+        .selectAll("g")
+        .data(nodes)
+        .join("g")
+        .attr("class", "cursor-pointer")
+        .call(d3.drag()
+          .on("start", (event, d) => {
+            if (!event.active) simulation.alphaTarget(0.25).restart();
+            d.fx = d.x;
+            d.fy = d.y;
+          })
+          .on("drag", (event, d) => {
+            d.fx = event.x;
+            d.fy = event.y;
+          })
+          .on("end", (event, d) => {
+            if (!event.active) simulation.alphaTarget(0);
+            d.fx = null;
+            d.fy = null;
+          })
+        )
+        .on("click", (event, d) => {
+          event.stopPropagation();
+          selectWord(d.id, false);
+          highlightGraphNode(d.id, dataset);
+        })
+        .on("mouseenter", (event, d) => {
+          highlightGraphNode(d.id, dataset, true);
+        })
+        .on("mouseleave", () => {
+          highlightGraphNode(selectedWordId, dataset, false);
+        });
+
+      // Circle nodes colored by primary HSK level
+      node.append("circle")
+        .attr("r", d => d.radius)
+        .attr("fill", d => d.isSingle ? "#17171e" : "#111116")
+        .attr("stroke", d => {
+          const hex = (LEVEL_STYLES[d.primaryLevel] || LEVEL_STYLES[4]).hex;
+          return d.id === selectedWordId ? "#ffffff" : hex;
+        })
+        .attr("stroke-width", d => d.id === selectedWordId ? 2.4 : (d.isSingle ? 1.8 : 1.25))
+        .attr("stroke-opacity", d => d.id === selectedWordId ? 1 : (d.isSingle ? 0.9 : 0.65));
+
+      // Chinese text inside circle
+      node.append("text")
+        .attr("class", "node-label node-hanzi hanzi")
+        .attr("text-anchor", "middle")
+        .attr("dy", d => (showPinyin && d.radius >= 16) ? "-0.18em" : "0.35em")
+        .attr("fill", d => d.isSingle ? "#ffffff" : "#e4e4e7")
+        .attr("font-size", d => {
+          if (d.isSingle) return d.radius >= 24 ? "13px" : "11px";
+          return d.hanzi.length >= 3 ? "8px" : "9.5px";
+        })
+        .attr("font-weight", d => d.isSingle ? "600" : "500")
+        .text(d => d.hanzi);
+
+      // Pinyin text below Chinese inside circle
+      node.append("text")
+        .attr("class", "node-label node-pinyin")
+        .attr("text-anchor", "middle")
+        .attr("dy", "1.05em")
+        .attr("fill", "#a1a1aa")
+        .attr("font-size", d => d.radius >= 24 ? "7.5px" : "6.2px")
+        .style("display", d => (showPinyin && d.radius >= 16) ? "block" : "none")
+        .text(d => d.pinyin.split("/")[0].trim());
+
+      simulation.on("tick", () => {
+        link
+          .attr("x1", d => d.source.x)
+          .attr("y1", d => d.source.y)
+          .attr("x2", d => d.target.x)
+          .attr("y2", d => d.target.y);
+
+        node
+          .attr("transform", d => `translate(${d.x},${d.y})`);
+      });
+
+      // Set initial positions immediately from warmup ticks
+      link
+        .attr("x1", d => d.source.x)
+        .attr("y1", d => d.source.y)
+        .attr("x2", d => d.target.x)
+        .attr("y2", d => d.target.y);
+      node.attr("transform", d => `translate(${d.x},${d.y})`);
+
+      highlightGraphNode(selectedWordId, dataset, false);
+    }
+
+    function highlightGraphNode(targetId, dataset = getActiveDataset(), isHover = false) {
+      if (!svgSelection) return;
+      const w = dataset.activeMap.get(targetId);
+      const neighborSet = new Set(w ? [targetId, ...w.neighbors] : [targetId]);
+      const activeHex = w ? (LEVEL_STYLES[w.activePrimaryLevel || w.primaryLevel] || LEVEL_STYLES[4]).hex : "#c084fc";
+
+      svgSelection.selectAll("circle")
+        .transition().duration(140)
+        .attr("fill", d => d.id === targetId ? "#23232e" : (d.isSingle ? "#17171e" : "#111116"))
+        .attr("stroke", d => {
+          if (d.id === targetId) return "#ffffff";
+          return (LEVEL_STYLES[d.primaryLevel] || LEVEL_STYLES[4]).hex;
+        })
+        .attr("stroke-width", d => d.id === targetId ? 2.5 : (neighborSet.has(d.id) ? 1.8 : 1.2))
+        .attr("filter", d => d.id === targetId ? "url(#node-glow)" : null)
+        .attr("opacity", d => (!w || neighborSet.has(d.id)) ? 1 : 0.25);
+
+      svgSelection.selectAll(".node-label")
+        .transition().duration(140)
+        .attr("opacity", d => (!w || neighborSet.has(d.id)) ? 1 : 0.22);
+
+      svgSelection.selectAll("line")
+        .transition().duration(140)
+        .attr("stroke", l => {
+          const sId = typeof l.source === "object" ? l.source.id : l.source;
+          const tId = typeof l.target === "object" ? l.target.id : l.target;
+          return (sId === targetId || tId === targetId) ? activeHex : "rgba(255, 255, 255, 0.06)";
+        })
+        .attr("stroke-opacity", l => {
+          const sId = typeof l.source === "object" ? l.source.id : l.source;
+          const tId = typeof l.target === "object" ? l.target.id : l.target;
+          return (sId === targetId || tId === targetId) ? 0.85 : 0.5;
+        })
+        .attr("stroke-width", l => {
+          const sId = typeof l.source === "object" ? l.source.id : l.source;
+          const tId = typeof l.target === "object" ? l.target.id : l.target;
+          return (sId === targetId || tId === targetId) ? 1.5 : 0.85;
+        });
+    }
+
+    function zoomGraph(factor) {
+      if (svgSelection && zoomBehavior) {
+        svgSelection.transition().duration(240).call(zoomBehavior.scaleBy, factor);
+      }
+    }
+
+    function reheatGraph() {
+      if (simulation) {
+        simulation.alpha(0.6).restart();
+      }
+    }
+
+    function resetZoom() {
+      if (svgSelection && zoomBehavior) {
+        svgSelection.transition().duration(320).call(zoomBehavior.transform, d3.zoomIdentity);
+      }
+    }
+
+    // =========================================================================
+    // VIEW SWITCHER & GLOBAL REFRESH
+    // =========================================================================
+    function switchView(mode) {
+      currentView = mode;
+      const views = {
+        graph: document.getElementById("view-graph"),
+        hubs: document.getElementById("view-hubs"),
+        list: document.getElementById("view-list")
+      };
+      const btns = {
+        graph: document.getElementById("btn-mode-graph"),
+        hubs: document.getElementById("btn-mode-hubs"),
+        list: document.getElementById("btn-mode-list")
+      };
+
+      Object.keys(views).forEach(k => {
+        if (k === mode) {
+          views[k].classList.remove("hidden");
+          btns[k].className = "px-3 py-1 rounded-lg text-xs font-medium transition bg-white/[0.1] text-white";
+        } else {
+          views[k].classList.add("hidden");
+          btns[k].className = "px-3 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition";
+        }
+      });
+
+      const dataset = getActiveDataset();
+      if (mode === "graph") renderGraph(dataset);
+      if (mode === "hubs") renderHubsView(dataset);
+      if (mode === "list") renderTableView(getFilteredWords(dataset));
+    }
+
+    function refreshAllViews() {
+      const dataset = getActiveDataset();
+      const sortedLvls = Array.from(activeLevels).sort((a, b) => a - b).join(",");
+      document.getElementById("active-count-badge").textContent = `HSK ${sortedLvls} · ${dataset.realCount.toLocaleString()} คำ`;
+
+      const filtered = getFilteredWords(dataset);
+      renderSidebar(filtered);
+
+      if (currentView === "graph") renderGraph(dataset);
+      if (currentView === "hubs") renderHubsView(dataset);
+      if (currentView === "list") renderTableView(filtered);
+
+      // Ensure selected word stays valid in current active levels
+      if (!dataset.activeMap.has(selectedWordId) && dataset.activeWords.length > 0) {
+        selectWord(dataset.activeWords[0].hanzi, false);
+      } else {
+        selectWord(selectedWordId, false);
+      }
+    }
+
+    // =========================================================================
+    // CLIPBOARD & OBSIDIAN EXPORT FUNCTIONS
+    // =========================================================================
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add("hidden"), 2800);
+    }
+
+    function copySingleMarkdown() {
+      const dataset = getActiveDataset();
+      const w = dataset.activeMap.get(selectedWordId) || dataset.activeWords[0];
+      if (!w) return;
+      const md = generateNoteMarkdown(w);
+      const ta = document.createElement("textarea");
+      ta.value = md;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(`คัดลอก ${w.hanzi}.md เรียบร้อย`);
+    }
+
+    function downloadCombinedMD() {
+      const dataset = getActiveDataset();
+      const lvlTag = Array.from(activeLevels).sort((a, b) => a - b).join("-");
+      let content = `# คลังคำศัพท์ HSK 3.0 (ระดับ ${lvlTag})\n\n---\n\n`;
+      dataset.activeWords.forEach(w => {
+        content += generateNoteMarkdown(w) + "\n---\n\n";
+      });
+      const blob = new Blob([content], { type: "text/markdown;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `HSK_${lvlTag}_Vocabulary_Thai.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`ดาวน์โหลด HSK_${lvlTag}_Vocabulary_Thai.md สำเร็จ`);
+    }
+
+    async function downloadZipVault() {
+      const btn = document.getElementById("btn-zip");
+      const origText = btn.textContent;
+      btn.textContent = "กำลังสร้าง...";
+      btn.disabled = true;
+
+      try {
+        const dataset = getActiveDataset();
+        const lvlTag = Array.from(activeLevels).sort((a, b) => a - b).join("-");
+        const zip = new JSZip();
+        const folder = zip.folder(`HSK_${lvlTag}_Obsidian_Vault`);
+
+        const hubLinks = dataset.rootHubs
+          .sort((a, b) => b.compoundWords.length - a.compoundWords.length)
+          .slice(0, 120)
+          .map(h => `- [[${h.hanzi}]] (${h.pinyin}) — ${h.thai} (${h.compoundWords.length} คำผสม)`)
+          .join("\n");
+
+        folder.file("_หน้าหลัก_HSK_Vault.md", `# คลังคำศัพท์ HSK 3.0 (ระดับ ${lvlTag})\n\n## หมวดรากศัพท์ยอดนิยม\n${hubLinks}\n`);
+
+        dataset.activeWords.forEach(w => {
+          folder.file(`${w.hanzi}.md`, generateNoteMarkdown(w));
+        });
+
+        const blob = await zip.generateAsync({ type: "blob" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `HSK_${lvlTag}_Obsidian_Vault.zip`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`ดาวน์โหลด Vault (${dataset.activeWords.length} ไฟล์) สำเร็จ`);
+      } catch (err) {
+        console.error(err);
+        showToast("เกิดข้อผิดพลาดในการสร้างไฟล์ .zip");
+      } finally {
+        btn.textContent = origText;
+        btn.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    document.getElementById("search-input").addEventListener("input", () => {
+      refreshAllViews();
+    });
+
+    window.addEventListener("resize", () => {
+      if (currentView === "graph") {
+        clearTimeout(window._resizeTimer);
+        window._resizeTimer = setTimeout(() => renderGraph(getActiveDataset()), 250);
+      }
+    });
+
+    window.onload = function () {
+      updateLevelToggleUI();
+      refreshAllViews();
+    };
+  </script>
+</body>
+</html>
