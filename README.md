@@ -1,13 +1,29 @@
 # HSK 3.0 (Levels 1–4) — Obsidian Graph & Character Hub Explorer
 **คลังคำศัพท์จีน HSK 3.0 ระดับ 1–4 แบบกราฟใยแมงมุม (สไตล์ Obsidian) พร้อมหมวดผสมคำตามรากศัพท์และคำแปลภาษาไทย**
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-22c55e?style=flat-square)](https://georgyrj.github.io/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer/)
+[![Vocabulary](https://img.shields.io/badge/HSK%203.0-Levels%201--4%20(2%2C000%20Words)-38bdf8?style=flat-square)](#-complete-hsk-30-levels-14-coverage-2000-entries)
+[![Obsidian Export](https://img.shields.io/badge/Export-.md%20%2F%20.zip%20Vault-a855f7?style=flat-square)](#-one-click-obsidian-export)
+
+- **GitHub Repository:** https://github.com/GeorgyRJ/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer
+- **Live Demo (GitHub Pages):** https://georgyrj.github.io/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer/
+
 [English](#english) | [ภาษาไทย](#ภาษาไทย)
+
+![HSK 3.0 Obsidian Graph View Preview](assets/preview-graph.png)
 
 ---
 
 ## English
 
 An interactive, Dark Minimal vocabulary explorer and knowledge graph for **HSK 3.0 Levels 1–4 (2,000 entries total)** with Thai translations. Inspired by Obsidian's Graph View, it links Chinese words that share the same characters so learners can visually explore character roots and word families—and export the filtered vocabulary directly as Markdown notes for Obsidian.
+
+### Visual Walkthrough
+
+| Character Hubs (`หมวดผสมคำ`) | Pinyin Toggle (`พินอิน: เปิด / ปิด`) |
+| :---: | :---: |
+| ![Character Hubs View](assets/preview-hubs.png) | ![Pinyin Toggle View](assets/preview-pinyin-toggle.png) |
+| Groups compound words under shared root characters with color-coded `HSK 1`–`4` level badges. | Hide or show Pinyin across the graph, lists, hubs, table, and note inspector for active recall. |
 
 ### Key Features
 - **Complete HSK 3.0 (Levels 1–4) Coverage (2,000 Entries):**
@@ -30,10 +46,11 @@ An interactive, Dark Minimal vocabulary explorer and knowledge graph for **HSK 3
 - `index.html` — Complete standalone web application (HTML + Tailwind + D3.js + JSZip)
 - `README.md` — Bilingual documentation (English / Thai)
 - `.gitignore` — Standard Git ignore rules
+- `assets/` — Preview screenshots (`preview-graph.png`, `preview-hubs.png`, `preview-pinyin-toggle.png`)
 
 ### How to Use
 1. **Run Locally:** Open `index.html` directly in any modern web browser (no build step or server required).
-2. **Deploy via GitHub Pages:** Upload `index.html`, `README.md`, and `.gitignore` to a GitHub repository, then go to **Settings → Pages** and select the `main` branch.
+2. **Deploy via GitHub Pages:** Upload `index.html`, `README.md`, and `.gitignore` to `https://github.com/GeorgyRJ/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer`, then go to **Settings → Pages** and select the `main` branch.
 3. **Import into Obsidian:** Click **แยก .zip** in the top-right corner, extract the downloaded folder, and open it as a vault (or copy the folder into an existing Obsidian vault).
 
 ---
@@ -41,6 +58,13 @@ An interactive, Dark Minimal vocabulary explorer and knowledge graph for **HSK 3
 ## ภาษาไทย
 
 เว็บแอปพลิเคชันสำรวจคำศัพท์จีน **HSK 3.0 ระดับ 1–4 (รวมทั้งหมด 2,000 รายการ)** พร้อมคำแปลภาษาไทย ออกแบบในสไตล์ **Dark Minimal** โดยได้แรงบันดาลใจจาก **Graph View ของ Obsidian** ช่วยเชื่อมโยงคำศัพท์ที่ใช้อักษรจีนร่วมกันให้เห็นภาพการแตกคำจากรากศัพท์อย่างเป็นระบบ และสามารถส่งออกเป็นไฟล์ Markdown (`.md` / `.zip`) เพื่อนำไปใช้งานต่อใน Obsidian ได้ทันที
+
+### ภาพตัวอย่างฟีเจอร์
+
+| หน้าหมวดผสมคำ (`Character Hubs`) | ปุ่มเปิด–ปิดพินอิน (`พินอิน: เปิด / ปิด`) |
+| :---: | :---: |
+| ![หน้าหมวดผสมคำ](assets/preview-hubs.png) | ![ปุ่มเปิด-ปิดพินอิน](assets/preview-pinyin-toggle.png) |
+| รวมคำผสมภายใต้ตัวอักษรรากศัพท์ พร้อมป้ายสีแยกชั้น `HSK 1`–`4` กำกับในแต่ละคำ | ซ่อนหรือแสดงพินอินทั้งบนกราฟ รายการ หมวดผสมคำ ตาราง และหน้าบันทึก เพื่อใช้ฝึกจำคำศัพท์ |
 
 ### ฟีเจอร์หลัก
 - **รวมคำศัพท์ HSK 3.0 ระดับ 1–4 ครบทั้ง 2,000 รายการ:**
@@ -63,8 +87,9 @@ An interactive, Dark Minimal vocabulary explorer and knowledge graph for **HSK 3
 - `index.html` — ไฟล์เว็บแอปหลัก (รวมโค้ด HTML, Tailwind CSS, D3.js และ JSZip ไว้ในไฟล์เดียว)
 - `README.md` — คู่มือโปรเจกต์สองภาษา (อังกฤษ / ไทย)
 - `.gitignore` — ไฟล์ตั้งค่าการละเว้นไฟล์ของ Git
+- `assets/` — โฟลเดอร์เก็บรูปตัวอย่างหน้าจอ (`preview-graph.png`, `preview-hubs.png`, `preview-pinyin-toggle.png`)
 
 ### วิธีใช้งานและนำขึ้น GitHub
 1. **เปิดใช้งานบนเครื่อง:** ดับเบิลคลิกเปิดไฟล์ `index.html` บนเบราว์เซอร์ได้ทันทีโดยไม่ต้องติดตั้งโปรแกรมเสริม
-2. **อัปโหลดขึ้น GitHub Pages:** อัปโหลดไฟล์ `index.html`, `README.md` และ `.gitignore` ขึ้น Repository บน GitHub จากนั้นไปที่ **Settings → Pages** เลือก Branch `main` แล้วกด Save เพื่อเปิดใช้งานเป็นหน้าเว็บออนไลน์
+2. **อัปโหลดขึ้น GitHub Pages:** อัปโหลดไฟล์ `index.html`, `README.md` และ `.gitignore` ขึ้น Repository `https://github.com/GeorgyRJ/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer` จากนั้นไปที่ **Settings → Pages** เลือก Branch `main` แล้วกด Save เพื่อเปิดใช้งานเป็นหน้าเว็บออนไลน์
 3. **นำเข้าสู่ Obsidian:** กดปุ่ม **แยก .zip** มุมขวาบนของเว็บ แตกไฟล์ที่ดาวน์โหลดมา แล้วนำไปวางในโฟลเดอร์ Vault ของ Obsidian ได้เลย
