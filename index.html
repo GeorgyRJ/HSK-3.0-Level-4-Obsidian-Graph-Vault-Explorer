@@ -4,6 +4,66 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HSK 1–4 Obsidian Graph & Hub Explorer</title>
+
+  <!-- Primary SEO & AEO / GEO Metadata -->
+  <meta name="description" content="Interactive Obsidian-style knowledge graph and character hub explorer for HSK 3.0 Levels 1–4 (2,000 entries) with Thai definitions, multi-level mixing, Pinyin toggle, and one-click Markdown/.zip export for Obsidian." />
+  <meta name="keywords" content="HSK 3.0, HSK 1-4, Chinese vocabulary graph, Obsidian graph, character hub, Mandarin Thai dictionary, D3.js vocabulary explorer, export markdown zip obsidian" />
+  <meta name="author" content="GeorgyRJ" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://georgyrj.github.io/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer/" />
+
+  <!-- Open Graph (LinkedIn, Facebook, Discord, Line) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://georgyrj.github.io/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer/" />
+  <meta property="og:title" content="HSK 3.0 (Levels 1–4) — Obsidian Graph & Character Hub Explorer" />
+  <meta property="og:description" content="Explore 2,000 HSK 3.0 Level 1–4 Chinese words with Thai translations in an interactive character-linked graph, toggle Pinyin for recall, and export .md/.zip notes for Obsidian." />
+  <meta property="og:image" content="https://raw.githubusercontent.com/GeorgyRJ/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer/main/assets/preview-graph.png" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="HSK 3.0 (Levels 1–4) — Obsidian Graph & Character Hub Explorer" />
+  <meta name="twitter:description" content="2,000 HSK 3.0 Level 1–4 entries with Thai definitions, character hubs, Pinyin toggle, and Obsidian Markdown/.zip export." />
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/GeorgyRJ/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer/main/assets/preview-graph.png" />
+
+  <!-- Structured Data (JSON-LD for Search Engines & AI / GEO) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "HSK 3.0 (Levels 1–4) — Obsidian Graph & Character Hub Explorer",
+    "url": "https://georgyrj.github.io/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer/",
+    "codeRepository": "https://github.com/GeorgyRJ/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Any (Web Browser)",
+    "inLanguage": ["th", "en", "zh"],
+    "isAccessibleForFree": true,
+    "license": "https://opensource.org/licenses/MIT",
+    "author": {
+      "@type": "Person",
+      "name": "GeorgyRJ",
+      "url": "https://github.com/GeorgyRJ"
+    },
+    "description": "Interactive graph explorer and character hub for HSK 3.0 Levels 1–4 (2,000 vocabulary entries) with Thai translations, Pinyin toggle, and one-click Obsidian Markdown and .zip vault export."
+  }
+  </script>
+
+  <!-- Optional Analytics Event Helper (Umami / GA4 ready) -->
+  <script>
+    window.trackHskExport = function(exportType, levelsArray, count) {
+      const payload = {
+        export_type: exportType,
+        levels: Array.isArray(levelsArray) ? levelsArray.join(',') : String(levelsArray),
+        word_count: Number(count || 0)
+      };
+      if (window.umami && typeof window.umami.track === 'function') {
+        window.umami.track('obsidian_export', payload);
+      }
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', 'obsidian_export', payload);
+      }
+    };
+  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -3406,12 +3466,16 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
       ta.select();
       document.execCommand("copy");
       document.body.removeChild(ta);
+      if (typeof window.trackHskExport === "function") {
+        window.trackHskExport("copy_md", w.activeLevels || w.levels, 1);
+      }
       showToast(`คัดลอก ${w.hanzi}.md เรียบร้อย`);
     }
 
     function downloadCombinedMD() {
       const dataset = getActiveDataset();
-      const lvlTag = Array.from(activeLevels).sort((a, b) => a - b).join("-");
+      const sortedLvls = Array.from(activeLevels).sort((a, b) => a - b);
+      const lvlTag = sortedLvls.join("-");
       let content = `# คลังคำศัพท์ HSK 3.0 (ระดับ ${lvlTag})\n\n---\n\n`;
       dataset.activeWords.forEach(w => {
         content += generateNoteMarkdown(w) + "\n---\n\n";
@@ -3423,6 +3487,9 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
       a.download = `HSK_${lvlTag}_Vocabulary_Thai.md`;
       a.click();
       URL.revokeObjectURL(url);
+      if (typeof window.trackHskExport === "function") {
+        window.trackHskExport("combined_md", sortedLvls, dataset.activeWords.length);
+      }
       showToast(`ดาวน์โหลด HSK_${lvlTag}_Vocabulary_Thai.md สำเร็จ`);
     }
 
@@ -3434,7 +3501,8 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
 
       try {
         const dataset = getActiveDataset();
-        const lvlTag = Array.from(activeLevels).sort((a, b) => a - b).join("-");
+        const sortedLvls = Array.from(activeLevels).sort((a, b) => a - b);
+        const lvlTag = sortedLvls.join("-");
         const zip = new JSZip();
         const folder = zip.folder(`HSK_${lvlTag}_Obsidian_Vault`);
 
@@ -3457,6 +3525,9 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
         a.download = `HSK_${lvlTag}_Obsidian_Vault.zip`;
         a.click();
         URL.revokeObjectURL(url);
+        if (typeof window.trackHskExport === "function") {
+          window.trackHskExport("zip_vault", sortedLvls, dataset.activeWords.length);
+        }
         showToast(`ดาวน์โหลด Vault (${dataset.activeWords.length} ไฟล์) สำเร็จ`);
       } catch (err) {
         console.error(err);
