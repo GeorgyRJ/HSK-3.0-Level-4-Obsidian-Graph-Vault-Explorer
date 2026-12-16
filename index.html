@@ -25,6 +25,13 @@
   <meta name="twitter:description" content="2,000 HSK 3.0 Level 1–4 entries with Thai definitions, character hubs, Pinyin toggle, and Obsidian Markdown/.zip export." />
   <meta name="twitter:image" content="https://raw.githubusercontent.com/GeorgyRJ/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer/main/assets/preview-graph.png" />
 
+  <!-- PWA App Meta Tags (สำหรับติดตั้งเป็นแอปบน iOS / Android / Desktop) -->
+  <meta name="theme-color" content="#0b0b0e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HSK 1–4 Vault" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23111115'/%3E%3Ccircle cx='256' cy='256' r='168' fill='none' stroke='%23a78bfa' stroke-width='10' stroke-opacity='0.35'/%3E%3Ctext x='256' y='296' font-family='sans-serif' font-size='170' font-weight='700' fill='%23ffffff' text-anchor='middle'%3E%E6%B1%89%3C/text%3E%3Ccircle cx='390' cy='135' r='22' fill='%23f87171'/%3E%3Ccircle cx='122' cy='380' r='22' fill='%234ade80'/%3E%3C/svg%3E" />
+
   <!-- Structured Data (JSON-LD for Search Engines & AI / GEO) -->
   <script type="application/ld+json">
   {
@@ -205,6 +212,11 @@
 
       <button id="btn-top-pinyin" onclick="toggleGlobalPinyin()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/[0.1] hover:bg-white/[0.16] text-zinc-100 border border-white/[0.1] transition" title="เปิดหรือปิดการแสดงพินอินทั้งหน้าเว็บ">
         พินอิน: เปิด
+      </button>
+
+      <button id="btn-install-app" onclick="triggerInstallApp()" class="hidden px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-violet-500/20 hover:bg-violet-500/30 text-violet-200 border border-violet-400/30 transition items-center gap-1.5" title="ติดตั้งเป็นแอปพลิเคชันลงบนเครื่อง">
+        <span>📲</span>
+        <span>ติดตั้งแอป</span>
       </button>
 
       <button onclick="downloadCombinedMD()" class="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-transparent hover:bg-white/[0.05] text-zinc-400 hover:text-zinc-200 border border-white/[0.08] transition" title="ดาวน์โหลดไฟล์รวม .md">
@@ -3552,7 +3564,104 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
       }
     });
 
+    // =========================================================================
+    // PWA SETUP (MANIFEST + SERVICE WORKER + INSTALL PROMPT)
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    function setupPWA() {
+      // 1. สร้าง Dynamic Web App Manifest พร้อมไอคอน SVG
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#111115"/><circle cx="256" cy="256" r="168" fill="none" stroke="#a78bfa" stroke-width="10" stroke-opacity="0.35"/><text x="256" y="296" font-family="sans-serif" font-size="170" font-weight="700" fill="#ffffff" text-anchor="middle">汉</text><circle cx="390" cy="135" r="22" fill="#f87171"/><circle cx="122" cy="380" r="22" fill="#4ade80"/></svg>`;
+      const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+
+      const manifest = {
+        name: "HSK 1–4 Obsidian Graph & Hub Explorer",
+        short_name: "HSK 1–4 Vault",
+        description: "คลังคำศัพท์ HSK 3.0 ระดับ 1–4 พร้อมกราฟเชื่อมโยงอักษรจีนและส่งออก Obsidian",
+        start_url: window.location.href,
+        display: "standalone",
+        background_color: "#0b0b0e",
+        theme_color: "#0b0b0e",
+        orientation: "any",
+        icons: [
+          { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+          { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+        ]
+      };
+
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      const manifestLink = document.createElement("link");
+      manifestLink.rel = "manifest";
+      manifestLink.href = URL.createObjectURL(manifestBlob);
+      document.head.appendChild(manifestLink);
+
+      // 2. ลงทะเบียน Service Worker (รองรับการใช้งานเมื่ออัปโหลดขึ้น GitHub Pages / HTTPS)
+      if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+        const swCode = `
+          const CACHE_NAME = 'hsk-vault-v1';
+          self.addEventListener('install', (e) => {
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', (e) => {
+            e.waitUntil(clients.claim());
+          });
+          self.addEventListener('fetch', (e) => {
+            if (e.request.method !== 'GET') return;
+            e.respondWith(
+              caches.match(e.request).then((cached) => {
+                const fetched = fetch(e.request).then((res) => {
+                  if (res && res.status === 200) {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+                  }
+                  return res;
+                }).catch(() => cached);
+                return cached || fetched;
+              })
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: "application/javascript" });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      }
+
+      // 3. ดักจับปุ่มติดตั้งแอปอัตโนมัติบน Chrome / Edge / Android
+      const installBtn = document.getElementById("btn-install-app");
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installBtn) {
+          installBtn.classList.remove("hidden");
+          installBtn.classList.add("inline-flex");
+        }
+      });
+
+      // แสดงปุ่มแนะนำสำหรับ iOS Safari (ที่ยังไม่ถูกติดตั้งเป็นแอป)
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+      if (isIOS && !isStandalone && installBtn) {
+        installBtn.classList.remove("hidden");
+        installBtn.classList.add("inline-flex");
+      }
+    }
+
+    async function triggerInstallApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === "accepted") {
+          showToast("กำลังติดตั้งแอป HSK 1–4 Vault ลงเครื่อง...");
+          document.getElementById("btn-install-app").classList.add("hidden");
+        }
+        deferredInstallPrompt = null;
+      } else {
+        showToast("สำหรับ iPhone/iPad: กดปุ่ม 'แชร์' (Share) ด้านล่าง แล้วเลือก 'เพิ่มไปยังหน้าจอโฮม' (Add to Home Screen)");
+      }
+    }
+
     window.onload = function () {
+      setupPWA();
       updateLevelToggleUI();
       refreshAllViews();
     };
