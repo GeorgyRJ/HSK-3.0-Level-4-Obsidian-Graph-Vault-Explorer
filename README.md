@@ -1,9 +1,10 @@
 # HSK 3.0 (Levels 1–4) — Obsidian Graph & Character Hub Explorer
-**คลังคำศัพท์จีน HSK 3.0 ระดับ 1–4 แบบกราฟใยแมงมุม (สไตล์ Obsidian) พร้อมหมวดผสมคำตามรากศัพท์และคำแปลภาษาไทย**
+**คลังคำศัพท์จีน HSK 3.0 ระดับ 1–4 Obsidian Graph พร้อมหมวดผสมคำตามรากศัพท์และคำแปลภาษาไทย**
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-22c55e?style=flat-square)](https://georgyrj.github.io/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer/)
 [![Vocabulary](https://img.shields.io/badge/HSK%203.0-Levels%201--4%20(2%2C000%20Words)-38bdf8?style=flat-square)](#-complete-hsk-30-levels-14-coverage-2000-entries)
 [![Obsidian Export](https://img.shields.io/badge/Export-.md%20%2F%20.zip%20Vault-a855f7?style=flat-square)](#-one-click-obsidian-export)
+[![License: MIT](https://img.shields.io/badge/License-MIT-facc15?style=flat-square)](LICENSE)
 
 - **GitHub Repository:** https://github.com/GeorgyRJ/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer
 - **Live Demo (GitHub Pages):** https://georgyrj.github.io/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer/
@@ -42,16 +43,28 @@ An interactive, Dark Minimal vocabulary explorer and knowledge graph for **HSK 3
   - **Combined `.md`:** Download all currently selected HSK levels as a single Markdown file.
   - **Separate `.zip` Vault:** Export individual `.md` files per vocabulary item with `[[Character]]` wikilinks ready to drop into an Obsidian vault.
 
+### Quick Answers (FAQ)
+- **How are Chinese words connected in the graph?** Words are linked whenever they share constituent Chinese characters (`[[Character]]`), making it easy to spot word families and root characters across HSK levels.
+- **Can I hide Pinyin while studying?** Yes. Toggle **พินอิน: เปิด / ปิด** in the toolbar or graph bar to hide Pinyin across the interface for active recall practice.
+- **How do I move vocabulary into Obsidian?** Select your desired HSK levels, click **แยก .zip**, extract the `.md` notes, and place them inside your Obsidian vault.
+
 ### Project Structure
 - `index.html` — Complete standalone web application (HTML + Tailwind + D3.js + JSZip)
 - `README.md` — Bilingual documentation (English / Thai)
+- `LICENSE` — MIT License
 - `.gitignore` — Standard Git ignore rules
 - `assets/` — Preview screenshots (`preview-graph.png`, `preview-hubs.png`, `preview-pinyin-toggle.png`)
 
 ### How to Use
 1. **Run Locally:** Open `index.html` directly in any modern web browser (no build step or server required).
-2. **Deploy via GitHub Pages:** Upload `index.html`, `README.md`, and `.gitignore` to `https://github.com/GeorgyRJ/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer`, then go to **Settings → Pages** and select the `main` branch.
+2. **Deploy via GitHub Pages:** Upload the project files to `https://github.com/GeorgyRJ/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer`, then go to **Settings → Pages** and select the `main` branch.
 3. **Import into Obsidian:** Click **แยก .zip** in the top-right corner, extract the downloaded folder, and open it as a vault (or copy the folder into an existing Obsidian vault).
+
+### Data Sources & Credits
+- **Vocabulary Standard:** Aligned with the official **HSK 3.0 (International Chinese Language Education Chinese Proficiency Grading Standards)** word lists for Levels 1–4 (300 + 200 + 500 + 1,000 entries), referenced from HanziStroke HSK 3.0 vocabulary lists.
+- **Curation & Localization:** Thai definitions, part-of-speech classifications, and character-root graph relationships were curated and structured specifically for Thai learners of Mandarin Chinese.
+
+If this graph explorer or Obsidian export workflow helps your Chinese study, consider giving the repository a ⭐ **Star** or opening an **Issue** with vocabulary or feature suggestions!
 
 ---
 
@@ -83,13 +96,25 @@ An interactive, Dark Minimal vocabulary explorer and knowledge graph for **HSK 3
   - **รวม `.md`:** ดาวน์โหลดคำศัพท์ตามระดับที่เลือกไว้รวมเป็นไฟล์ Markdown เดียว
   - **แยก `.zip`:** ดาวน์โหลดไฟล์ `.md` แยกคำละ 1 ไฟล์ พร้อมลิงก์เชื่อมโยง `[[อักษรจีน]]` สำหรับนำไปเปิดใน Obsidian Graph View ได้ทันที
 
+### คำถามที่พบบ่อย (FAQ)
+- **กราฟเชื่อมคำศัพท์เข้าหากันด้วยหลักการอะไร?** เชื่อมคำที่มีอักษรจีนร่วมกัน (`[[อักษรจีน]]`) ทำให้เห็นความสัมพันธ์ของรากศัพท์และคำผสมข้ามระดับ HSK ได้ชัดเจน
+- **ซ่อนพินอินเพื่อฝึกทวนคำศัพท์ได้ไหม?** ได้ครับ กดปุ่ม **พินอิน: เปิด / ปิด** ที่แถบด้านบนหรือมุมซ้ายล่างของกราฟเพื่อซ่อนพินอินทั่วทั้งหน้าจอ
+- **นำคำศัพท์ไปเปิดทำกราฟใน Obsidian ยังไง?** เลือกระดับ HSK ที่ต้องการ กด **แยก .zip** แตกไฟล์ `.md` แล้วนำไปวางใน Vault ของ Obsidian ได้เลย
+
 ### โครงสร้างไฟล์ในโปรเจกต์
 - `index.html` — ไฟล์เว็บแอปหลัก (รวมโค้ด HTML, Tailwind CSS, D3.js และ JSZip ไว้ในไฟล์เดียว)
 - `README.md` — คู่มือโปรเจกต์สองภาษา (อังกฤษ / ไทย)
+- `LICENSE` — สัญญาอนุญาตแบบ MIT License
 - `.gitignore` — ไฟล์ตั้งค่าการละเว้นไฟล์ของ Git
 - `assets/` — โฟลเดอร์เก็บรูปตัวอย่างหน้าจอ (`preview-graph.png`, `preview-hubs.png`, `preview-pinyin-toggle.png`)
 
 ### วิธีใช้งานและนำขึ้น GitHub
 1. **เปิดใช้งานบนเครื่อง:** ดับเบิลคลิกเปิดไฟล์ `index.html` บนเบราว์เซอร์ได้ทันทีโดยไม่ต้องติดตั้งโปรแกรมเสริม
-2. **อัปโหลดขึ้น GitHub Pages:** อัปโหลดไฟล์ `index.html`, `README.md` และ `.gitignore` ขึ้น Repository `https://github.com/GeorgyRJ/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer` จากนั้นไปที่ **Settings → Pages** เลือก Branch `main` แล้วกด Save เพื่อเปิดใช้งานเป็นหน้าเว็บออนไลน์
+2. **อัปโหลดขึ้น GitHub Pages:** อัปโหลดไฟล์ทั้งหมดขึ้น Repository `https://github.com/GeorgyRJ/HSK-3.0-Levels-1-4-Obsidian-Graph-Character-Hub-Explorer` จากนั้นไปที่ **Settings → Pages** เลือก Branch `main` แล้วกด Save เพื่อเปิดใช้งานเป็นหน้าเว็บออนไลน์
 3. **นำเข้าสู่ Obsidian:** กดปุ่ม **แยก .zip** มุมขวาบนของเว็บ แตกไฟล์ที่ดาวน์โหลดมา แล้วนำไปวางในโฟลเดอร์ Vault ของ Obsidian ได้เลย
+
+### แหล่งที่มาของข้อมูล (Data Sources & Credits)
+- **มาตรฐานรายการคำศัพท์:** อ้างอิงรายการคำศัพท์มาตรฐาน **HSK 3.0** ระดับ 1–4 (300 + 200 + 500 + 1,000 รายการ รวม 2,000 รายการ) จากชุดข้อมูลคำศัพท์ HSK 3.0 ของ HanziStroke
+- **การเรียบเรียงและจัดโครงสร้าง:** คำแปลภาษาไทย การจำแนกชนิดของคำ และการเชื่อมโยงเครือข่ายรากศัพท์ได้รับการเรียบเรียงและจัดโครงสร้างขึ้นเพื่อผู้เรียนภาษาจีนชาวไทยโดยเฉพาะ
+
+ถ้าเว็บนี้หรือไฟล์ Export สำหรับ Obsidian ช่วยให้การเรียนภาษาจีนง่ายขึ้น ฝากกด ⭐ **Star** ให้ Repo นี้เป็นกำลังใจ หรือเปิด **Issue** แนะนำคำศัพท์และฟีเจอร์เพิ่มเติมได้เลย
