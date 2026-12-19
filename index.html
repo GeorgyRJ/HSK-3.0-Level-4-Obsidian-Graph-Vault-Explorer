@@ -6,7 +6,7 @@
   <title>HSK 1–4 Obsidian Graph & Hub Explorer</title>
 
   <!-- Primary SEO & AEO / GEO Metadata -->
-  <meta name="description" content="Interactive Obsidian-style knowledge graph and character hub explorer for HSK 3.0 Levels 1–4 (2,000 entries) with Thai definitions, multi-level mixing, Pinyin toggle, and one-click Markdown/.zip export for Obsidian." />
+  <meta name="description" content="Interactive Obsidian-style knowledge graph and character hub explorer for HSK 3.0 Levels 1–4 (2,000 entries) with Thai and English definitions, multi-level mixing, Pinyin toggle, and one-click Markdown/.zip export for Obsidian." />
   <meta name="keywords" content="HSK 3.0, HSK 1-4, Chinese vocabulary graph, Obsidian graph, character hub, Mandarin Thai dictionary, D3.js vocabulary explorer, export markdown zip obsidian" />
   <meta name="author" content="GeorgyRJ" />
   <meta name="robots" content="index, follow" />
@@ -192,7 +192,7 @@
       </button>
       <div class="w-px h-3.5 bg-white/[0.08] mx-0.5"></div>
       <button id="lvl-btn-all" onclick="selectAllLevels()" class="px-2.5 py-1 rounded-full text-[11px] font-medium text-zinc-400 hover:text-white bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.07] transition">
-        ทั้งหมด
+        <span data-i18n="all">ทั้งหมด</span>
       </button>
     </div>
 
@@ -203,26 +203,30 @@
           Graph
         </button>
         <button id="btn-mode-hubs" onclick="switchView('hubs')" class="px-3 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">
-          หมวดผสมคำ
+          <span data-i18n="modeHubs">หมวดผสมคำ</span>
         </button>
         <button id="btn-mode-list" onclick="switchView('list')" class="px-3 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">
-          ตารางรวม
+          <span data-i18n="modeList">ตารางรวม</span>
         </button>
       </div>
 
-      <button id="btn-top-pinyin" onclick="toggleGlobalPinyin()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/[0.1] hover:bg-white/[0.16] text-zinc-100 border border-white/[0.1] transition" title="เปิดหรือปิดการแสดงพินอินทั้งหน้าเว็บ">
+      <button id="btn-top-pinyin" onclick="toggleGlobalPinyin()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/[0.1] hover:bg-white/[0.16] text-zinc-100 border border-white/[0.1] transition" title="เปิดหรือปิดการแสดงพินอินทั้งหน้าเว็บ" data-i18n-title="pinyinTitle">
         พินอิน: เปิด
       </button>
 
-      <button id="btn-install-app" onclick="triggerInstallApp()" class="hidden px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-violet-500/20 hover:bg-violet-500/30 text-violet-200 border border-violet-400/30 transition items-center gap-1.5" title="ติดตั้งเป็นแอปพลิเคชันลงบนเครื่อง">
-        <span>📲</span>
-        <span>ติดตั้งแอป</span>
+      <button id="btn-lang" onclick="toggleLanguage()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/[0.1] hover:bg-white/[0.16] text-zinc-100 border border-white/[0.1] transition" title="Switch language / เปลี่ยนภาษา">
+        ภาษา: ไทย
       </button>
 
-      <button onclick="downloadCombinedMD()" class="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-transparent hover:bg-white/[0.05] text-zinc-400 hover:text-zinc-200 border border-white/[0.08] transition" title="ดาวน์โหลดไฟล์รวม .md">
-        รวม .md
+      <button id="btn-install-app" onclick="triggerInstallApp()" class="hidden px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-violet-500/20 hover:bg-violet-500/30 text-violet-200 border border-violet-400/30 transition items-center gap-1.5" title="ติดตั้งเป็นแอปพลิเคชันลงบนเครื่อง" data-i18n-title="installTitle">
+        <span>📲</span>
+        <span data-i18n="install">ติดตั้งแอป</span>
       </button>
-      <button id="btn-zip" onclick="downloadZipVault()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-100 hover:bg-white text-zinc-900 transition" title="ดาวน์โหลดแยกไฟล์ .md สำหรับ Obsidian">
+
+      <button onclick="downloadCombinedMD()" class="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-transparent hover:bg-white/[0.05] text-zinc-400 hover:text-zinc-200 border border-white/[0.08] transition" title="ดาวน์โหลดไฟล์รวม .md" data-i18n-title="mdTitle">
+        <span data-i18n="mdBtn">รวม .md</span>
+      </button>
+      <button id="btn-zip" onclick="downloadZipVault()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-100 hover:bg-white text-zinc-900 transition" title="ดาวน์โหลดแยกไฟล์ .md สำหรับ Obsidian" data-i18n-title="zipTitle">
         แยก .zip
       </button>
     </div>
@@ -242,7 +246,7 @@
       <div class="p-3.5 border-b border-white/[0.06] space-y-2.5">
         <!-- Search -->
         <div class="relative">
-          <input id="search-input" type="text" placeholder="ค้นหาจีน, พินอิน, ความหมายไทย..." class="w-full bg-white/[0.03] border border-white/[0.08] focus:border-white/[0.25] rounded-xl pl-8 pr-7 py-2 text-xs text-zinc-100 placeholder-zinc-500 outline-none transition" />
+          <input id="search-input" type="text" placeholder="ค้นหาจีน, พินอิน, ความหมายไทย..." data-i18n-placeholder="searchPh" class="w-full bg-white/[0.03] border border-white/[0.08] focus:border-white/[0.25] rounded-xl pl-8 pr-7 py-2 text-xs text-zinc-100 placeholder-zinc-500 outline-none transition" />
           <svg class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
           </svg>
@@ -251,17 +255,17 @@
 
         <!-- Category Pills -->
         <div class="grid grid-cols-4 gap-1 bg-white/[0.02] p-0.5 rounded-lg border border-white/[0.06] text-[11px]">
-          <button id="pill-all" onclick="setSidebarCategory('ALL')" class="py-1 rounded-md font-medium bg-white/[0.1] text-white transition">ทั้งหมด</button>
-          <button id="pill-hubs" onclick="setSidebarCategory('HUBS')" class="py-1 rounded-md font-medium text-zinc-500 hover:text-zinc-200 transition">รากศัพท์</button>
-          <button id="pill-single" onclick="setSidebarCategory('SINGLE')" class="py-1 rounded-md font-medium text-zinc-500 hover:text-zinc-200 transition">คำเดี่ยว</button>
-          <button id="pill-compound" onclick="setSidebarCategory('COMPOUND')" class="py-1 rounded-md font-medium text-zinc-500 hover:text-zinc-200 transition">คำผสม</button>
+          <button id="pill-all" onclick="setSidebarCategory('ALL')" class="py-1 rounded-md font-medium bg-white/[0.1] text-white transition" data-i18n="all">ทั้งหมด</button>
+          <button id="pill-hubs" onclick="setSidebarCategory('HUBS')" class="py-1 rounded-md font-medium text-zinc-500 hover:text-zinc-200 transition" data-i18n="pillHubs">รากศัพท์</button>
+          <button id="pill-single" onclick="setSidebarCategory('SINGLE')" class="py-1 rounded-md font-medium text-zinc-500 hover:text-zinc-200 transition" data-i18n="pillSingle">คำเดี่ยว</button>
+          <button id="pill-compound" onclick="setSidebarCategory('COMPOUND')" class="py-1 rounded-md font-medium text-zinc-500 hover:text-zinc-200 transition" data-i18n="pillCompound">คำผสม</button>
         </div>
       </div>
 
       <!-- Sidebar List Header -->
       <div class="flex items-center justify-between px-3.5 py-2 border-b border-white/[0.05] text-[11px] text-zinc-500">
         <span id="sidebar-count">0 รายการ</span>
-        <span>คำผสม</span>
+        <span data-i18n="links">คำผสม</span>
       </div>
 
       <div id="word-list-sidebar" class="overflow-y-auto max-h-48 lg:max-h-[calc(100vh-146px)] divide-y divide-white/[0.04]">
@@ -286,27 +290,27 @@
 
           <!-- Graph Scope Pills -->
           <div class="bg-[#111115]/85 backdrop-blur-md border border-white/[0.08] rounded-full p-0.5 flex items-center gap-0.5 pointer-events-auto text-[11px]">
-            <button id="scope-smart" onclick="setGraphScope('SMART')" class="px-2.5 py-1 rounded-full font-medium bg-white/[0.12] text-white transition" title="แสดงรากศัพท์หลักและคำผสมยอดนิยมให้กราฟเสถียร">
-              สมดุล (เสถียร)
+            <button id="scope-smart" onclick="setGraphScope('SMART')" class="px-2.5 py-1 rounded-full font-medium bg-white/[0.12] text-white transition" title="แสดงรากศัพท์หลักและคำผสมยอดนิยมให้กราฟเสถียร" data-i18n-title="scopeSmartTitle">
+              <span data-i18n="scopeSmart">สมดุล (เสถียร)</span>
             </button>
-            <button id="scope-hubs" onclick="setGraphScope('HUBS_ONLY')" class="px-2.5 py-1 rounded-full font-medium text-zinc-400 hover:text-zinc-200 transition" title="แสดงเฉพาะอักษรรากศัพท์และเส้นเชื่อมโยง">
-              เฉพาะรากศัพท์
+            <button id="scope-hubs" onclick="setGraphScope('HUBS_ONLY')" class="px-2.5 py-1 rounded-full font-medium text-zinc-400 hover:text-zinc-200 transition" title="แสดงเฉพาะอักษรรากศัพท์และเส้นเชื่อมโยง" data-i18n-title="scopeHubsTitle">
+              <span data-i18n="scopeHubs">เฉพาะรากศัพท์</span>
             </button>
-            <button id="scope-local" onclick="setGraphScope('LOCAL')" class="px-2.5 py-1 rounded-full font-medium text-zinc-400 hover:text-zinc-200 transition" title="ซูมดูเฉพาะเครือข่ายของคำที่กำลังเลือก">
-              รอบคำที่เลือก
+            <button id="scope-local" onclick="setGraphScope('LOCAL')" class="px-2.5 py-1 rounded-full font-medium text-zinc-400 hover:text-zinc-200 transition" title="ซูมดูเฉพาะเครือข่ายของคำที่กำลังเลือก" data-i18n-title="scopeLocalTitle">
+              <span data-i18n="scopeLocal">รอบคำที่เลือก</span>
             </button>
-            <button id="scope-all" onclick="setGraphScope('ALL')" class="px-2.5 py-1 rounded-full font-medium text-zinc-400 hover:text-zinc-200 transition" title="แสดงทั้งหมดในระดับ HSK ที่เปิดอยู่">
-              ทั้งหมด
+            <button id="scope-all" onclick="setGraphScope('ALL')" class="px-2.5 py-1 rounded-full font-medium text-zinc-400 hover:text-zinc-200 transition" title="แสดงทั้งหมดในระดับ HSK ที่เปิดอยู่" data-i18n-title="scopeAllTitle">
+              <span data-i18n="all">ทั้งหมด</span>
             </button>
           </div>
         </div>
 
         <!-- Bottom-Left Floating Controls -->
         <div class="absolute bottom-4 left-4 z-20 flex items-center gap-1 bg-[#111115]/90 backdrop-blur-md border border-white/[0.08] p-1 rounded-full shadow-lg">
-          <button onclick="zoomGraph(1.3)" class="w-7 h-7 flex items-center justify-center hover:bg-white/[0.08] rounded-full text-zinc-400 hover:text-white text-xs transition" title="ซูมเข้า">+</button>
-          <button onclick="zoomGraph(0.75)" class="w-7 h-7 flex items-center justify-center hover:bg-white/[0.08] rounded-full text-zinc-400 hover:text-white text-xs transition" title="ซูมออก">−</button>
-          <button onclick="reheatGraph()" class="px-2.5 py-1 hover:bg-white/[0.08] rounded-full text-zinc-400 hover:text-white text-[11px] transition" title="จัดระเบียบโหนดใหม่">จัดระเบียบใหม่</button>
-          <button onclick="resetZoom()" class="px-2.5 py-1 hover:bg-white/[0.08] rounded-full text-zinc-400 hover:text-white text-[11px] transition">รีเซ็ตมุมมอง</button>
+          <button onclick="zoomGraph(1.3)" class="w-7 h-7 flex items-center justify-center hover:bg-white/[0.08] rounded-full text-zinc-400 hover:text-white text-xs transition" title="ซูมเข้า" data-i18n-title="zoomIn">+</button>
+          <button onclick="zoomGraph(0.75)" class="w-7 h-7 flex items-center justify-center hover:bg-white/[0.08] rounded-full text-zinc-400 hover:text-white text-xs transition" title="ซูมออก" data-i18n-title="zoomOut">−</button>
+          <button onclick="reheatGraph()" class="px-2.5 py-1 hover:bg-white/[0.08] rounded-full text-zinc-400 hover:text-white text-[11px] transition" title="จัดระเบียบโหนดใหม่" data-i18n-title="reheatTitle" data-i18n="reheat">จัดระเบียบใหม่</button>
+          <button onclick="resetZoom()" class="px-2.5 py-1 hover:bg-white/[0.08] rounded-full text-zinc-400 hover:text-white text-[11px] transition" data-i18n="resetView">รีเซ็ตมุมมอง</button>
           <div class="w-px h-3.5 bg-white/[0.08] mx-0.5"></div>
           <button id="btn-toggle-pinyin" onclick="toggleGlobalPinyin()" class="px-2.5 py-1 rounded-full text-[11px] text-zinc-100 bg-white/[0.1] hover:bg-white/[0.16] transition">
             พินอิน: เปิด
@@ -322,12 +326,12 @@
         <div class="max-w-5xl mx-auto space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-white/[0.07]">
             <div>
-              <h2 class="text-base font-semibold text-zinc-100">หมวดผสมคำตามตัวอักษร (รากศัพท์)</h2>
+              <h2 class="text-base font-semibold text-zinc-100" data-i18n="hubsTitle">หมวดผสมคำตามตัวอักษร (รากศัพท์)</h2>
               <p id="hubs-count-label" class="text-xs text-zinc-500 mt-0.5">แสดงป้ายระดับ HSK 1–4 ในแต่ละคำผสม</p>
             </div>
             <select id="hub-sort" onchange="renderHubsView()" class="bg-[#111115] border border-white/[0.08] rounded-xl px-3 py-1.5 text-xs text-zinc-300 outline-none">
-              <option value="COUNT_DESC" selected class="bg-[#17171c]">จำนวนคำผสม (มาก → น้อย)</option>
-              <option value="PINYIN_ASC" class="bg-[#17171c]">พินอิน (A → Z)</option>
+              <option value="COUNT_DESC" selected class="bg-[#17171c]" data-i18n="sortCount">จำนวนคำผสม (มาก → น้อย)</option>
+              <option value="PINYIN_ASC" class="bg-[#17171c]" data-i18n="sortPinyin">พินอิน (A → Z)</option>
             </select>
           </div>
 
@@ -341,19 +345,19 @@
       <div id="view-list" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 bg-[#0b0b0e]">
         <div class="max-w-5xl mx-auto">
           <div class="flex items-center justify-between mb-4">
-            <h2 class="text-sm font-semibold text-zinc-200">รายการคำศัพท์ที่เปิดใช้งาน</h2>
+            <h2 class="text-sm font-semibold text-zinc-200" data-i18n="listTitle">รายการคำศัพท์ที่เปิดใช้งาน</h2>
             <span id="table-count-label" class="text-xs font-mono text-zinc-500">0 คำ</span>
           </div>
           <div class="overflow-x-auto rounded-2xl border border-white/[0.07] bg-[#111115]">
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="border-b border-white/[0.07] text-zinc-400 text-[11px]">
-                  <th class="py-3 px-4 font-medium">ระดับ</th>
-                  <th class="py-3 px-4 font-medium">อักษรจีน</th>
-                  <th id="th-pinyin" class="py-3 px-4 font-medium">พินอิน</th>
-                  <th class="py-3 px-4 font-medium">ชนิดของคำ</th>
-                  <th class="py-3 px-4 font-medium">ความหมายภาษาไทย</th>
-                  <th class="py-3 px-4 font-medium">รากศัพท์</th>
+                  <th class="py-3 px-4 font-medium" data-i18n="thLevel">ระดับ</th>
+                  <th class="py-3 px-4 font-medium" data-i18n="thHanzi">อักษรจีน</th>
+                  <th id="th-pinyin" class="py-3 px-4 font-medium" data-i18n="pinyin">พินอิน</th>
+                  <th class="py-3 px-4 font-medium" data-i18n="pos">ชนิดของคำ</th>
+                  <th class="py-3 px-4 font-medium" data-i18n="meaning">ความหมายภาษาไทย</th>
+                  <th class="py-3 px-4 font-medium" data-i18n="thRoots">รากศัพท์</th>
                 </tr>
               </thead>
               <tbody id="full-table-body" class="divide-y divide-white/[0.04]">
@@ -373,7 +377,7 @@
           <div id="note-level-badges" class="flex items-center gap-1"></div>
         </div>
         <button onclick="copySingleMarkdown()" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] text-zinc-300 border border-white/[0.07] transition">
-          คัดลอก .md
+          <span data-i18n="copyMd">คัดลอก .md</span>
         </button>
       </div>
 
@@ -387,24 +391,24 @@
         <!-- Strictly the 4 Requested Fields -->
         <div class="rounded-2xl bg-white/[0.02] border border-white/[0.07] divide-y divide-white/[0.05]">
           <div class="px-4 py-3 flex items-center justify-between gap-4">
-            <span class="text-xs text-zinc-500">ตัวอักษรจีน</span>
+            <span class="text-xs text-zinc-500" data-i18n="hanzi">ตัวอักษรจีน</span>
             <span id="field-hanzi" class="hanzi text-base font-medium text-zinc-100">爱</span>
           </div>
           <div class="px-4 py-3 flex items-center justify-between gap-4">
-            <span class="text-xs text-zinc-500">พินอิน</span>
+            <span class="text-xs text-zinc-500" data-i18n="pinyin">พินอิน</span>
             <div class="flex items-center gap-2">
               <span id="field-pinyin" class="text-sm font-medium text-zinc-100">ài</span>
               <button id="btn-peek-pinyin" onclick="peekNotePinyin()" class="hidden text-[10px] px-2 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 border border-white/[0.08] transition">
-                เฉลย
+                <span data-i18n="peek">เฉลย</span>
               </button>
             </div>
           </div>
           <div class="px-4 py-3 flex items-center justify-between gap-4">
-            <span class="text-xs text-zinc-500">ชนิดของคำ</span>
+            <span class="text-xs text-zinc-500" data-i18n="pos">ชนิดของคำ</span>
             <span id="field-pos" class="text-xs text-zinc-300 text-right">คำกริยา (v.)</span>
           </div>
           <div class="px-4 py-3 flex flex-col gap-1">
-            <span class="text-xs text-zinc-500">ความหมายภาษาไทย</span>
+            <span class="text-xs text-zinc-500" data-i18n="meaning">ความหมายภาษาไทย</span>
             <span id="field-thai" class="text-sm font-medium text-zinc-100 leading-relaxed">รัก</span>
           </div>
         </div>
@@ -412,13 +416,13 @@
         <!-- Character-Based Connections -->
         <div class="space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="text-xs font-medium text-zinc-400">เครือข่ายอักษรจีน</h3>
+            <h3 class="text-xs font-medium text-zinc-400" data-i18n="network">เครือข่ายอักษรจีน</h3>
             <span id="link-count-badge" class="text-[11px] font-mono text-zinc-500">0 คำ</span>
           </div>
 
           <!-- Component Characters -->
           <div class="space-y-1.5">
-            <p class="text-[11px] text-zinc-500">อักษรประกอบ</p>
+            <p class="text-[11px] text-zinc-500" data-i18n="components">อักษรประกอบ</p>
             <div id="component-links" class="flex flex-wrap gap-1.5"></div>
           </div>
 
@@ -427,7 +431,7 @@
             <div class="flex items-center justify-between">
               <p id="related-links-title" class="text-[11px] text-zinc-500">คำผสมที่เกี่ยวข้อง</p>
               <button onclick="focusLocalGraphForCurrent()" class="text-[11px] text-zinc-300 hover:text-white transition">
-                ซูมดูกราฟนี้ →
+                <span data-i18n="zoomThis">ซูมดูกราฟนี้ →</span>
               </button>
             </div>
             <div id="related-links" class="flex flex-col gap-1.5 max-h-60 overflow-y-auto pr-0.5"></div>
@@ -437,7 +441,7 @@
         <!-- Raw Markdown Preview -->
         <div class="pt-3 border-t border-white/[0.06]">
           <details>
-            <summary class="text-[11px] text-zinc-500 hover:text-zinc-300 cursor-pointer select-none">ดูโค้ด Markdown</summary>
+            <summary class="text-[11px] text-zinc-500 hover:text-zinc-300 cursor-pointer select-none" data-i18n="viewMd">ดูโค้ด Markdown</summary>
             <pre id="raw-md-preview" class="mt-2.5 p-3.5 rounded-xl bg-black/40 border border-white/[0.06] text-[11px] font-mono text-zinc-400 overflow-x-auto whitespace-pre-wrap"></pre>
           </details>
         </div>
@@ -586,13 +590,13 @@
       [1,"哪","nǎ","คำสรรพนาม (pron.)","ไหน, อันไหน"],
       [1,"哪个","nǎ ge","คำสรรพนาม (pron.)","อันไหน, คนไหน"],
       [1,"哪里","nǎ lǐ","คำสรรพนาม (pron.)","ที่ไหน"],
-      [1,"哪儿","nǎ ér","คำสรรพนาม (pron.)","ที่ไหน"],
+      [1,"哪儿","nǎr","คำสรรพนาม (pron.)","ที่ไหน"],
       [1,"哪些","nǎ xiē","คำสรรพนาม (pron.)","เหล่าไหน, บ้างไหน"],
       [1,"那","nà","คำสรรพนาม/สันธาน (pron./conj.)","นั้น, นั่น, งั้น"],
       [1,"那边","nà biān","คำสรรพนาม (pron.)","ทางนั้น, ฝั่งนั้น"],
       [1,"那个","nà ge","คำสรรพนาม (pron.)","อันนั้น, คนนั้น"],
       [1,"那里","nà lǐ","คำสรรพนาม (pron.)","ที่นั่น"],
-      [1,"那儿","nà ér","คำสรรพนาม (pron.)","ที่นั่น"],
+      [1,"那儿","nàr","คำสรรพนาม (pron.)","ที่นั่น"],
       [1,"那些","nà xiē","คำสรรพนาม (pron.)","เหล่านั้น"],
       [1,"男","nán","คำคุณศัพท์ (adj.)","ผู้ชาย, เพศชาย"],
       [1,"男朋友","nán péng you","คำนาม (n.)","แฟน (ผู้ชาย)"],
@@ -735,7 +739,7 @@
       [1,"这边","zhè biān","คำสรรพนาม (pron.)","ทางนี้, ฝั่งนี้"],
       [1,"这个","zhè ge","คำสรรพนาม (pron.)","อันนี้, คนนี้"],
       [1,"这里","zhè lǐ","คำสรรพนาม (pron.)","ที่นี่"],
-      [1,"这儿","zhè ér","คำสรรพนาม (pron.)","ที่นี่"],
+      [1,"这儿","zhèr","คำสรรพนาม (pron.)","ที่นี่"],
       [1,"这些","zhè xiē","คำสรรพนาม (pron.)","เหล่านี้"],
       [1,"真","zhēn","คำคุณศัพท์/วิเศษณ์ (adj./adv.)","จริง, ช่าง...จริงๆ"],
       [1,"正在","zhèng zài","คำวิเศษณ์ (adv.)","กำลัง...อยู่"],
@@ -2455,6 +2459,2130 @@
       [4,"作者","zuò zhě","คำนาม (n.)","ผู้เขียน, ผู้แต่ง"]
     ];
 
+    // =========================================================================
+    // ENGLISH DEFINITIONS (hanzi -> English)
+    // Derived from CC-CEDICT (https://cc-cedict.org, CC BY-SA 4.0), shortened and
+    // edited to match the meanings used in this HSK list.
+    // =========================================================================
+    const EN_DEFS = {
+      "爱": "to love; to be fond of; to like",
+      "八": "eight; 8",
+      "爸爸": "(coll.) father; dad",
+      "吧": "(modal particle for suggestion or surmise); ...right?; ...OK?",
+      "白天": "daytime; during the day; day",
+      "百": "hundred; numerous; all kinds of",
+      "半": "half; incomplete; semi-",
+      "包子": "bao (steamed stuffed bun)",
+      "杯子": "cup; glass",
+      "本": "classifier for books; root; origin",
+      "边": "side; edge; margin",
+      "病": "illness; disease; to fall ill",
+      "不": "no; not so; (bound form) not",
+      "不客气": "you're welcome; don't mention it; impolite",
+      "不要": "don't!; must not",
+      "菜": "vegetable; greens; dish (of food)",
+      "茶": "tea; tea plant",
+      "唱": "to sing; to call loudly; to chant",
+      "超市": "supermarket",
+      "车": "car; vehicle",
+      "吃": "to eat; to consume; to eat at (a cafeteria etc)",
+      "出租车": "taxi",
+      "穿": "to wear; to put on; to dress",
+      "打电话": "to make a telephone call",
+      "大": "big; large; great",
+      "大家": "everyone; influential family; great expert",
+      "大学": "university; college",
+      "大学生": "university student; college student",
+      "到": "to reach; to arrive; to leave for",
+      "的": "of; ~'s (possessive / attributive particle)",
+      "第": "(prefix for ordinal numbers) No.; -th",
+      "弟弟": "younger brother",
+      "点": "o'clock; point; dot; a little",
+      "店": "inn; old-style hotel; (bound form) shop",
+      "电话": "telephone; phone call; phone number",
+      "电脑": "computer",
+      "电视": "television; TV",
+      "电影": "movie; film",
+      "电影院": "cinema; movie theater",
+      "东西": "thing; stuff; person",
+      "都": "all; both; entirely",
+      "读": "to read; to read aloud; to study; to attend (school)",
+      "读书": "to read a book; to study; to attend school",
+      "对": "right; correct; to; toward; pair",
+      "对不起": "I'm sorry; excuse me; I beg your pardon",
+      "多": "many; much; more; how (much, many etc)",
+      "多少": "how much?; how many?; what number?",
+      "儿子": "son",
+      "二": "two; 2",
+      "饭": "cooked rice; meal",
+      "饭店": "restaurant; hotel",
+      "房间": "room",
+      "非常": "very; really; unusual",
+      "飞机": "airplane",
+      "分": "minute; point (score); fen (1/100 yuan); to divide",
+      "分钟": "minute",
+      "高兴": "happy; glad; willing (to do something)",
+      "歌": "song; to sing",
+      "哥哥": "older brother",
+      "个": "(general classifier for people and things); individual",
+      "给": "to; for; for the benefit of",
+      "公司": "company; firm; corporation",
+      "工作": "to work; (of a machine) to operate; job",
+      "狗": "dog",
+      "贵": "expensive; noble; precious",
+      "国": "country; nation; state",
+      "还": "still; yet; also | to give back; to return",
+      "孩子": "child",
+      "汉语": "Chinese language",
+      "汉字": "Chinese character; Japanese: kanji; Korean: hanja",
+      "好": "good; appropriate; proper | to be fond of",
+      "好吃": "tasty; delicious",
+      "好看": "good-looking; nice-looking; interesting (to watch or read)",
+      "好听": "pleasant to hear",
+      "好玩儿": "amusing; fun; interesting",
+      "号": "date (of the month); number; size",
+      "喝": "to drink",
+      "和": "(joining two nouns) and; together with; with",
+      "很": "(adverb of degree); quite; very",
+      "后": "back; behind; after; later",
+      "回": "to return; to go back; classifier for times",
+      "会": "can; to know how to; will; meeting",
+      "火车": "train",
+      "鸡蛋": "(chicken) egg; hen's egg",
+      "几": "several; how much; how many",
+      "家": "home; family; classifier for families or businesses",
+      "家人": "family member",
+      "见": "to see; to meet; to appear (to be something)",
+      "件": "classifier for events, things, clothes etc; item; component",
+      "饺子": "dumpling; pot-sticker",
+      "叫": "to shout; to call; to order",
+      "姐姐": "older sister",
+      "今年": "this year",
+      "今天": "today; the present time; now",
+      "九": "nine; 9",
+      "觉得": "to think that ...; to feel that ...",
+      "开": "to open; to start; to turn on; to drive",
+      "开车": "to drive a car",
+      "看": "to see; to look at; to read | to look after; to take care of",
+      "看病": "to visit a doctor; to see a patient",
+      "看见": "to see; to catch sight of",
+      "可以": "can; may; possible",
+      "课": "subject; course; class",
+      "口": "mouth; classifier for family members",
+      "块": "piece; lump; yuan (colloquial)",
+      "来": "to come; used as a substitute for a more specific verb",
+      "老师": "teacher",
+      "了": "(completed action marker) | to finish; to understand",
+      "冷": "cold",
+      "里": "inside; in; interior",
+      "两": "two; both; a few",
+      "零": "zero; nought; fractional",
+      "六": "six; 6",
+      "妈妈": "mama; mommy; mother",
+      "吗": "(question particle for yes-no questions)",
+      "买": "to buy; to purchase",
+      "卖": "to sell; to betray; to spare no effort",
+      "忙": "busy; hurriedly; to hurry",
+      "猫": "cat",
+      "没关系": "it doesn't matter",
+      "没事": "it's not important; it's nothing; never mind",
+      "没有": "haven't; hasn't; doesn't exist",
+      "妹妹": "younger sister; young woman",
+      "们": "plural marker for pronouns, and nouns…",
+      "米饭": "(cooked) rice",
+      "面包": "bread",
+      "面条儿": "noodles",
+      "明年": "next year",
+      "明天": "tomorrow",
+      "名字": "name (of a person or thing)",
+      "哪": "how; which",
+      "哪个": "which; who",
+      "哪里": "where?; somewhere; anywhere",
+      "哪儿": "where?; somewhere",
+      "哪些": "which ones?; who?; what?",
+      "那": "(specifier) that; the; those",
+      "那边": "over there; yonder",
+      "那个": "that one; that thing; that (as opposed to this)",
+      "那里": "there; that place",
+      "那儿": "there; that place",
+      "那些": "those",
+      "男": "male; man",
+      "男朋友": "boyfriend",
+      "呢": "(question particle); (particle indicating continuation)",
+      "能": "can; to be able to; might possibly",
+      "你": "you",
+      "你好": "hello; hi",
+      "你们": "you (plural)",
+      "年": "year",
+      "您": "you",
+      "牛奶": "cow's milk",
+      "女": "female; woman; daughter",
+      "女儿": "daughter",
+      "女朋友": "girlfriend",
+      "女士": "lady; madam; Miss",
+      "朋友": "friend",
+      "便宜": "cheap; inexpensive; a petty advantage",
+      "漂亮": "pretty; beautiful",
+      "苹果": "apple",
+      "七": "seven; 7",
+      "起床": "to get out of bed; to get up",
+      "千": "thousand",
+      "前": "front; forward; ahead",
+      "钱": "coin; money; unit of weight, one tenth of a tael 两",
+      "请": "to ask; to invite; please (do something)",
+      "请问": "Excuse me, may I ask...?",
+      "去": "to go; to go to (a place); (of a time etc) last",
+      "去年": "last year",
+      "热": "to warm up; to heat up; hot (of weather)",
+      "人": "person; people",
+      "认识": "to know; to recognize; to be familiar with",
+      "日": "sun; day; date, day of the month",
+      "三": "three; 3",
+      "商店": "store; shop",
+      "上": "(bound form) up; upper; above",
+      "上班": "to go to work; to be on duty; to start work",
+      "上课": "to go to class; to attend class; to go to teach a class",
+      "上午": "morning",
+      "上学": "to go to school; to attend school",
+      "少": "few; less; to lack",
+      "谁": "who",
+      "什么": "what?; something; anything",
+      "生病": "to fall ill",
+      "十": "ten; 10",
+      "时候": "time; length of time; moment",
+      "时间": "(concept of) time; (duration of) time; (point in) time",
+      "事": "matter; thing; item",
+      "是": "to be; correct; right",
+      "手机": "cell phone; mobile phone",
+      "书": "book; letter; document",
+      "书店": "bookstore",
+      "水": "water; river; liquid",
+      "水果": "fruit",
+      "睡": "to sleep; to lie down",
+      "睡觉": "to go to bed; to sleep",
+      "说": "to speak; to talk; to say",
+      "说话": "to speak; to say; to talk",
+      "四": "four; 4",
+      "岁": "classifier for years (of age); years old; year",
+      "他": "he; him; used before someone's name for emphasis",
+      "它": "it",
+      "她": "she",
+      "他们": "they",
+      "它们": "they (for inanimate objects)",
+      "她们": "they; them (for females)",
+      "太": "highest; greatest; too (much)",
+      "天": "day; sky; heaven",
+      "天气": "weather",
+      "听": "to listen to; to hear; to heed",
+      "听见": "to hear",
+      "同学": "to study at the same school; fellow student; classmate",
+      "外": "outside; in addition; foreign",
+      "外边": "outside; outer surface; abroad",
+      "玩": "to play; to have fun; to trifle with",
+      "晚": "evening; night; late",
+      "晚饭": "evening meal; dinner; supper",
+      "晚上": "evening; night; in the evening",
+      "喂": "hey; to feed",
+      "问": "to ask; to inquire",
+      "问题": "question; problem; issue",
+      "我": "I; me; my",
+      "我们": "we; us; ourselves",
+      "五": "five; 5",
+      "午饭": "lunch",
+      "喜欢": "to like; to be fond of",
+      "下": "down; downwards; below",
+      "下雨": "to rain",
+      "下班": "to finish work; to get off work",
+      "下课": "to finish class; to get out of class",
+      "下午": "afternoon; p.m.",
+      "先生": "teacher; gentleman; sir",
+      "现在": "now; at present; at the moment",
+      "想": "to think (about); to think of; to devise",
+      "小": "small; tiny; few",
+      "小朋友": "child; little friend; kid",
+      "小时": "hour",
+      "小学": "elementary school; primary school",
+      "小学生": "primary school student; schoolchild; (fig.) beginner",
+      "些": "classifier indicating a small amount or small…",
+      "写": "to write",
+      "谢谢": "to thank; thanks; thank you",
+      "新": "new; newly; meso- (chemistry)",
+      "星期": "week; day of the week",
+      "星期日": "Sunday",
+      "星期天": "Sunday",
+      "休息": "rest; to rest",
+      "学": "to learn; to study; to imitate",
+      "学生": "student; schoolchild",
+      "学习": "to learn; to study",
+      "学校": "school",
+      "雪": "snow",
+      "要": "to want; to need; to ask for",
+      "也": "(adverb) also; both ... and ... (before predicates only)",
+      "一": "one; single; a (article)",
+      "衣服": "clothes",
+      "医生": "doctor",
+      "医院": "hospital",
+      "一半": "half",
+      "一下": "(used after a verb) a bit; once; briefly",
+      "椅子": "chair",
+      "一点儿": "a bit; a little; one dot",
+      "一些": "some; a few; a little",
+      "有": "to have; there is; (bound form) having",
+      "有的": "(there are) some (who are...); some (exist)",
+      "有点儿": "slightly; a little; somewhat",
+      "有些": "some; somewhat",
+      "雨": "rain",
+      "元": "currency unit (esp. Chinese yuan); first; original",
+      "月": "moon; month; monthly",
+      "再": "again; once more; re-",
+      "在": "at; in; to be (located) at; (indicates action in progress)",
+      "再见": "goodbye",
+      "早": "early; morning; Good morning!",
+      "早饭": "breakfast",
+      "早上": "early morning",
+      "怎么": "how?; what?; why?",
+      "怎么样": "how?; how about?; how was it?",
+      "找": "to try to find; to look for; to call on someone",
+      "这": "(pronoun) this; these; (bound form) this",
+      "这边": "this side; here",
+      "这个": "(pronoun) this; (adjective) this",
+      "这里": "here",
+      "这儿": "here; this place",
+      "这些": "these",
+      "真": "really; truly; indeed",
+      "正在": "just at (that time); right in (that place)",
+      "只": "classifier for animals and one of a pair | only; just",
+      "知道": "to know; to become aware of",
+      "中国": "China",
+      "中文": "Chinese language",
+      "中午": "noon; midday",
+      "中学": "middle school",
+      "中学生": "middle-school student; high school student",
+      "住": "to live; to dwell; to stay",
+      "桌子": "table; desk",
+      "字": "letter; symbol; character",
+      "昨天": "yesterday",
+      "坐": "to sit; to take a seat; to take (a bus, airplane etc)",
+      "做": "to make; to produce; to write",
+      "做饭": "to prepare a meal; to cook",
+      "啊": "(modal particle at end of sentence) | ah!; oh!",
+      "爱好": "to like; to be fond of; to take pleasure in",
+      "白色": "white (color)",
+      "班": "class; shift; scheduled run (of a bus, flight etc)",
+      "帮": "to help; to assist; to support",
+      "帮忙": "to help; to lend a hand; to do a favor",
+      "包": "bag; package; to wrap",
+      "本子": "book; notebook",
+      "比": "to compare; more {adj.} than {noun}; ratio",
+      "笔": "pen; pencil; classifier for sums of money",
+      "别": "don't; other; another; to leave",
+      "不错": "correct; right; not bad",
+      "不好意思": "to feel embarrassed; to find it embarrassing; to be sorry",
+      "长": "long; length | to grow; chief; head",
+      "车站": "rail station; bus stop",
+      "出": "to go out; to come out; to occur",
+      "出国": "to go abroad; to leave the country",
+      "出来": "to come out; to appear; to arise",
+      "出门": "to go out; to leave home; to go on a journey",
+      "出去": "to go out",
+      "床": "bed; couch; classifier for beds",
+      "词": "word; statement; speech",
+      "次": "classifier for enumerated events: time; next in sequence",
+      "从": "from; through; via",
+      "从小": "from childhood; from a young age",
+      "错": "mistake; wrong; bad",
+      "打": "to beat; to strike; to hit",
+      "打车": "to take a taxi (in town); to hitch a lift",
+      "打开": "to open; to show (a ticket); to turn on",
+      "但": "but; yet; however",
+      "但是": "but; however",
+      "得": "(structural particle for degree or result) | to obtain; to get | must; to have to",
+      "地": "(adverbial particle) -ly | earth; ground; place",
+      "等": "to wait; to wait for; etc.; and so on",
+      "地铁": "underground railway; subway; subway train",
+      "懂": "to understand; to comprehend",
+      "动": "(of something) to move; to set in movement; to displace",
+      "饭馆": "restaurant",
+      "飞": "to fly",
+      "高": "high; tall; above average",
+      "高中": "senior high school",
+      "告诉": "to tell; to inform; to let know",
+      "个子": "height; stature; build",
+      "跟": "with; and; to follow",
+      "公交车": "public transport vehicle; town bus",
+      "过": "to pass; to cross; to spend (time) | (experienced action marker)",
+      "过来": "to come over; to manage; to handle",
+      "过年": "to celebrate the Chinese New Year",
+      "过去": "(in the) past; former; previous",
+      "还是": "still (as before); had better; unexpectedly",
+      "黑色": "black",
+      "红茶": "black tea",
+      "红色": "red (color)",
+      "后面": "the back; the rear; the last bit",
+      "花": "flower; to spend (money or time)",
+      "画": "to draw; to paint; picture",
+      "坏": "bad; spoiled; broken",
+      "回来": "to return; to come back",
+      "回去": "to return; to go back",
+      "机场": "airport; airfield",
+      "机票": "air ticket; passenger ticket",
+      "记得": "to remember",
+      "间": "classifier for rooms; between; among",
+      "教": "to teach",
+      "教室": "classroom",
+      "介绍": "to introduce (someone to someone); to give a presentation",
+      "进": "to go forward; to advance; to go in",
+      "近": "near; close to; approximately",
+      "进来": "to come in",
+      "进去": "to go in",
+      "经常": "frequently; constantly; regularly",
+      "酒店": "wine shop; pub (public house); hotel",
+      "就": "in that case; then; (after a clause of action) as soon as",
+      "咖啡": "coffee",
+      "开始": "to begin; beginning; to start",
+      "开学": "(of a student) to start school; (of a semester) to begin",
+      "考": "to take an exam; to test; to check",
+      "考试": "exam; to take an exam",
+      "可能": "might (happen); possible; probable",
+      "裤子": "pants; trousers",
+      "快": "rapid; quick; speed",
+      "快乐": "happy; joyful",
+      "快要": "nearly at the point of (doing something)",
+      "篮球": "basketball",
+      "累": "tired; weary; to strain",
+      "离": "to leave; to part from; to be away from",
+      "里面": "inside; interior",
+      "楼": "house with more than 1 story; storied building; floor",
+      "路": "road; journey; route",
+      "路上": "on the road; on a journey; road surface",
+      "旅游": "trip; journey; tourism",
+      "绿茶": "green tea",
+      "绿色": "green",
+      "慢": "slow",
+      "没意思": "boring; of no interest",
+      "每": "each; every",
+      "门": "gate; door; gateway",
+      "门口": "doorway; gate",
+      "门票": "ticket (for theater, cinema etc)",
+      "面": "face; side; surface; noodles",
+      "名": "classifier for people; name; noun (part of speech)",
+      "拿": "to hold; to seize; to catch",
+      "那么": "like that; in that way; or so",
+      "那样": "that kind; that sort",
+      "奶茶": "milk tea",
+      "奶奶": "(informal) grandma (paternal grandmother)",
+      "男孩儿": "boy",
+      "鸟": "bird",
+      "女孩儿": "girl; lass",
+      "旁边": "side; adjacent place",
+      "跑": "to run; to run away; to escape",
+      "跑步": "to run; to jog; (military) to march at the double",
+      "票": "ticket; ballot; banknote",
+      "妻子": "wife",
+      "起来": "to stand up; to get up",
+      "前面": "ahead; in front; preceding",
+      "晴": "clear; fine (weather)",
+      "球": "ball; sphere; globe",
+      "让": "to yield; to permit; to let someone do something",
+      "肉": "meat; flesh; pulp (of a fruit)",
+      "商场": "shopping mall; shopping center; department store",
+      "上来": "to come up; to approach; verb complement indicating success",
+      "上面": "on top of; above-mentioned",
+      "上去": "to go up",
+      "上网": "to go online; to connect to the Internet",
+      "身体": "the body; one's health",
+      "生日": "birthday",
+      "时": "time; when; o'clock; hour",
+      "事情": "affair; matter; thing",
+      "手": "hand; (formal) to hold",
+      "手表": "wristwatch",
+      "书包": "schoolbag; satchel; bookbag",
+      "舒服": "comfortable; feeling well",
+      "送": "to send; to deliver; to transmit",
+      "虽然": "although; even though",
+      "所以": "therefore; as a result; so",
+      "疼": "(it) hurts; sore; to love dearly",
+      "踢": "to kick; to play (e.g. soccer)",
+      "题": "topic; problem for discussion; exam question",
+      "条": "classifier for long thin things; strip; item",
+      "跳舞": "to dance",
+      "头": "head; first; top",
+      "外国": "foreign (country)",
+      "外面": "outside; surface; exterior",
+      "完": "to finish; to be over; whole",
+      "万": "ten thousand; a great number",
+      "往": "to go (in a direction); to; towards",
+      "网上": "online",
+      "忘": "to forget; to overlook; to neglect",
+      "位": "classifier for people (honorific)",
+      "为什么": "why?; for what reason?",
+      "希望": "to hope; a hope; a wish",
+      "洗": "to wash; to bathe; to develop (photographs)",
+      "洗手间": "toilet; lavatory; washroom",
+      "下来": "to come down; (completed action marker)",
+      "下面": "below; under; next",
+      "下去": "to go down; to descend; to go on",
+      "小孩儿": "child",
+      "小时候": "in one's childhood",
+      "笑": "to laugh; to smile; to laugh at",
+      "姓": "family name; surname; to be surnamed",
+      "姓名": "full name",
+      "颜色": "color; countenance; appearance",
+      "眼睛": "eye",
+      "药": "medicine; drug",
+      "药店": "pharmacy; drugstore",
+      "爷爷": "(coll.) father's father; paternal grandfather",
+      "一会儿": "a moment; a while; in a moment",
+      "已经": "already",
+      "一起": "in the same place; together; with",
+      "意思": "idea; opinion; meaning",
+      "阴": "overcast (weather); cloudy; shady",
+      "因为": "because; owing to; on account of",
+      "游": "to swim; to travel; to tour",
+      "游泳": "swimming; to swim",
+      "有意思": "interesting; meaningful; enjoyable",
+      "有时": "sometimes; now and then",
+      "右": "(bound form) right; right-hand side",
+      "右边": "right side; right, to the right",
+      "鱼": "fish",
+      "远": "far; distant; remote",
+      "运动": "to move; to exercise; sports",
+      "站": "station; stop; to stand",
+      "丈夫": "husband",
+      "这么": "so much; this much; how much?",
+      "这样": "this kind of; so; this way",
+      "着": "(aspect particle indicating action in progress) | to touch; to catch (fire); to fall asleep",
+      "正": "straight; upright; proper",
+      "周": "week; circle; all around",
+      "准备": "preparation; to prepare; to intend",
+      "自己": "oneself; one's own",
+      "走": "to walk; to go; to run",
+      "走路": "to walk; to go on foot",
+      "足球": "soccer ball; a football; soccer",
+      "最": "most; the most; -est (superlative suffix)",
+      "左": "left; the Left (politics); east",
+      "左边": "left; the left side; to the left of",
+      "阿姨": "maternal aunt; step-mother; childcare worker",
+      "矮": "low; short (in length)",
+      "爱人": "spouse (PRC); lover (non-PRC)",
+      "安静": "quiet; peaceful; calm",
+      "安全": "safe; secure; safety",
+      "把": "classifier: handful, bundle, bunch",
+      "搬": "to move (i.e. relocate oneself); to move; to shift",
+      "班级": "class (group of students); grade (in school)",
+      "搬家": "to move house; to relocate; to remove (something)",
+      "办": "to do; to manage; to handle",
+      "办法": "means; method; way (of doing something)",
+      "办公室": "office; business premises; bureau",
+      "半天": "midair; half of the day; a long time",
+      "帮助": "assistance; aid; to help",
+      "饱": "to eat till full; satisfied",
+      "报纸": "newspaper; newsprint",
+      "北": "north",
+      "北方": "north; the northern part a country",
+      "被": "(passive marker) by; quilt",
+      "笔记": "to take down (in writing); notes",
+      "比较": "to compare; to contrast; comparatively",
+      "笔记本": "notebook (stationery); notebook (computing)",
+      "比如": "for example; for instance; such as",
+      "比赛": "competition (sports etc); match; to compete",
+      "必须": "to have to; must; compulsory",
+      "变": "to change; to become different; to transform",
+      "遍": "classifier for actions: one time; everywhere; all over",
+      "变成": "to change into; to turn into; to become",
+      "变化": "(intransitive) to change; to vary; change",
+      "表演": "play; show; performance",
+      "别的": "else; other",
+      "别人": "other people; others; other person",
+      "宾馆": "guesthouse; lodge; hotel",
+      "冰": "ice; to chill something",
+      "冰激凌": "ice cream",
+      "冰箱": "refrigerator",
+      "病人": "sick person; patient; invalid",
+      "不但": "not only (... but also ...)",
+      "不见": "not to see; not to meet; to have disappeared",
+      "不用": "need not",
+      "不同": "different; distinct; not the same",
+      "不久": "not long (after); before too long; soon",
+      "不行": "won't do; be out of the question; be no good",
+      "才": "only then; just (now); only",
+      "菜单": "menu",
+      "参加": "to participate; to take part; to join",
+      "草": "grass; straw; manuscript",
+      "草地": "lawn; meadow; sod",
+      "层": "classifier for layers; to pile on top of one another; layer",
+      "查": "to research; to check; to investigate",
+      "差": "to lack; short of; poor; not up to standard",
+      "差不多": "almost; nearly; more or less",
+      "尝": "to taste; to try (food); to experience",
+      "常": "always; ever; often",
+      "常见": "commonly seen; common; to see something frequently",
+      "常用": "in common usage",
+      "常常": "frequently; often",
+      "衬衫": "shirt; blouse",
+      "成绩": "achievement; performance records; grades",
+      "城市": "city; town",
+      "迟到": "to arrive late",
+      "出发": "to set off; to start (on a journey)",
+      "出生": "to be born",
+      "出院": "to leave hospital; to be discharged from hospital",
+      "初中": "junior high school",
+      "除了": "besides; apart from (... also...); in addition to",
+      "船": "boat; vessel; ship",
+      "春天": "spring (season)",
+      "词典": "dictionary; also written 辞典",
+      "聪明": "intelligent; clever; bright",
+      "打扫": "to clean; to sweep",
+      "打算": "to plan; to intend; to calculate",
+      "大概": "roughly; probably; rough",
+      "大人": "adult; grownup; title of respect toward superiors",
+      "大小": "large and small; size; adults and children",
+      "大熊猫": "giant panda (Ailuropoda melanoleuca)",
+      "大衣": "overcoat; topcoat; cloak",
+      "带": "to bring; to take along; belt; zone",
+      "担心": "anxious; worried; uneasy",
+      "蛋糕": "cake",
+      "当然": "only natural; as it should be; certainly",
+      "到处": "everywhere",
+      "得到": "to get; to obtain; to receive",
+      "得分": "to score",
+      "的话": "if",
+      "灯": "lamp; light; lantern",
+      "地点": "place; site; location",
+      "地方": "area; place; space",
+      "地图": "map",
+      "电": "lightning; electricity; electric (bound form)",
+      "电梯": "elevator; escalator",
+      "电子书": "electronic book; e-book; e-book reader",
+      "丢": "to lose; to put aside; to throw",
+      "东": "east",
+      "东北": "northeast",
+      "东方": "east",
+      "东南": "southeast",
+      "冬天": "winter",
+      "懂得": "to understand; to know; to comprehend",
+      "动物": "animal",
+      "动物园": "zoo",
+      "短": "short; brief; to lack",
+      "短裤": "short pants; shorts",
+      "段": "classifier for stories, periods of time…; paragraph; section",
+      "锻炼": "to toughen; to temper; to engage in physical exercise",
+      "对话": "to talk (with someone); dialogue; conversation",
+      "饿": "to be hungry; hungry; to starve (someone)",
+      "而且": "(not only ...) but also; moreover; in addition",
+      "耳朵": "ear; handle (on a cup)",
+      "耳机": "headphones; earphones; telephone receiver",
+      "发": "to send out; to show (one's feeling); to issue",
+      "发烧": "to have a high temperature (from illness); to have a fever",
+      "发生": "to happen; to occur; to take place",
+      "发现": "to notice; to become aware of; to discover",
+      "发展": "development; growth; to develop",
+      "方便": "convenient; suitable; to facilitate",
+      "方便面": "instant noodles",
+      "方法": "method; way; means",
+      "方向": "direction; orientation",
+      "房子": "house; building (single- or two-story); apartment",
+      "放": "to put; to place; to release",
+      "放假": "to have a holiday or vacation",
+      "放心": "to feel relieved; to feel reassured; to be at ease",
+      "放学": "to dismiss students at the end of the school…",
+      "分开": "to separate; to part",
+      "风": "wind",
+      "封": "classifier for sealed objects, esp. letters; to confer",
+      "夫妻": "husband and wife; married couple",
+      "服务": "to serve; service",
+      "附近": "nearby; neighboring; (in the) vicinity (of)",
+      "复习": "to review; revision",
+      "该": "should; ought to; probably",
+      "干净": "clean; neat",
+      "感兴趣": "to be interested",
+      "感到": "to feel; to sense; to perceive",
+      "感冒": "to catch cold; (common) cold; (coll.) to be interested in",
+      "干": "to do; to work | dry; dried",
+      "刚": "just; just now; barely",
+      "刚才": "just now; a moment ago; just now (variant of 刚才)",
+      "刚刚": "just recently; just a moment ago",
+      "高铁": "high speed rail",
+      "根据": "according to; based on; basis",
+      "更": "more; even more; further",
+      "公斤": "kilogram (kg)",
+      "公园": "park (for public recreation)",
+      "工作日": "workday; working day; weekday",
+      "故事": "narrative; story; tale",
+      "刮": "to blow (of wind); to shave; to scrape",
+      "关": "to close; to shut; to turn off",
+      "关机": "to turn off (a machine or device); to finish shooting a film",
+      "关系": "relation; relationship; to concern",
+      "关心": "to be concerned about; to care about",
+      "关于": "pertaining to; concerning; with regard to",
+      "关注": "to pay attention to; to follow something closely",
+      "国家": "country; nation; state",
+      "过节": "to celebrate a festival; after the celebrations",
+      "海": "ocean; sea; great number of people or things",
+      "害怕": "to be afraid; to be scared",
+      "好多": "many; quite a lot; much better",
+      "好久": "quite a while",
+      "好像": "as if; to seem like",
+      "号码": "number",
+      "河": "river",
+      "合适": "suitable; fitting; appropriate",
+      "黑板": "blackboard",
+      "红绿灯": "traffic light; traffic signal",
+      "后来": "afterwards; later; newly arrived",
+      "后年": "the year after next",
+      "后天": "the day after tomorrow; life after birth",
+      "护照": "passport",
+      "花园": "garden",
+      "画家": "painter",
+      "欢迎": "to welcome; welcome",
+      "环境": "environment; circumstances; surroundings",
+      "换": "to exchange; to change (clothes etc); to substitute",
+      "黄色": "yellow (color)",
+      "回答": "to reply; to answer; reply",
+      "会议": "meeting; conference",
+      "或": "maybe; perhaps; might",
+      "或者": "or; possibly; maybe",
+      "鸡": "fowl; chicken",
+      "几乎": "almost; nearly; practically",
+      "机会": "opportunity; chance; occasion",
+      "极": "extremely; pole (geography, physics); utmost",
+      "急": "urgent; pressing; rapid",
+      "记": "to record; to note; to memorize",
+      "季": "season; the last month of a season",
+      "季节": "time; season; period",
+      "加": "to add; plus; to increase",
+      "假期": "vacation",
+      "坚持": "to persevere with; to persist in; to insist on",
+      "检查": "inspection; to examine; to inspect",
+      "简单": "simple; not complicated",
+      "检票": "to inspect a ticket; to examine a ballot",
+      "健康": "health; healthy",
+      "见面": "to meet; to see each other",
+      "讲": "to speak; to explain; to negotiate",
+      "角": "jiao (1/10 yuan); angle; corner; horn",
+      "脚": "foot; leg (of an animal or an object); base (of an object)",
+      "接": "to receive; to answer (the phone)",
+      "街": "street",
+      "节": "classifier for segments: lessons, train…; joint; node",
+      "结婚": "to marry; to get married",
+      "节目": "program; item (on a program)",
+      "节日": "holiday; festival",
+      "结束": "termination; to finish; to end",
+      "解决": "to solve; to resolve; to settle (a problem)",
+      "姐妹": "sisters; siblings; sister (school, city etc)",
+      "借": "to borrow; to lend",
+      "斤": "catty; (PRC) weight equal to 500 g",
+      "经过": "to pass; to go through; process",
+      "经理": "manager; director",
+      "久": "(long) time; (long) duration of time",
+      "酒": "wine (esp. rice wine); liquor; spirits",
+      "旧": "old; opposite: new 新; former",
+      "句": "classifier for phrases or lines of verse; sentence; clause",
+      "句子": "sentence",
+      "决定": "to decide (to do something); to resolve; decision",
+      "卡": "card; to get stuck",
+      "开花": "to bloom; to blossom; to flower",
+      "开会": "to hold a meeting; to attend a meeting",
+      "开机": "to start an engine; to boot up (a computer)",
+      "开心": "to feel happy; to rejoice; to have a great time",
+      "看来": "apparently; it seems that",
+      "可": "(prefix) can; may; able to",
+      "渴": "thirsty",
+      "可爱": "adorable; cute; lovely",
+      "可是": "but; however; (used for emphasis) indeed",
+      "刻": "quarter (of an hour); moment; to carve",
+      "课本": "textbook",
+      "客人": "visitor; guest; customer",
+      "课文": "text",
+      "空调": "air conditioning; air conditioner",
+      "哭": "to cry; to weep",
+      "筷子": "chopsticks",
+      "矿泉水": "mineral water",
+      "来自": "to come from (a place); From: (in email header)",
+      "蓝": "blue; indigo plant",
+      "老": "prefix used before the surname of a person or…",
+      "老人": "old man or woman; the elderly",
+      "离开": "to depart; to leave",
+      "礼物": "gift; present",
+      "历史": "history",
+      "脸": "face",
+      "练": "to practice; to train; to drill",
+      "练习": "to practice; exercise; drill",
+      "凉快": "nice and cold; pleasantly cool",
+      "辆": "classifier for vehicles",
+      "聊": "to chat; to depend upon (literary); temporarily",
+      "聊天儿": "to chat; to gossip",
+      "了解": "to understand; to realize; to find out",
+      "邻居": "neighbor; next door",
+      "留学": "to study abroad",
+      "留学生": "student studying abroad; (foreign) exchange student",
+      "楼梯": "stair; staircase",
+      "路边": "curb; roadside; wayside",
+      "路口": "crossing; intersection (of roads)",
+      "马": "horse; horse or cavalry piece in Chinese chess",
+      "马路": "street; road",
+      "马上": "at once; right away; immediately",
+      "满意": "satisfied; pleased; to one's satisfaction",
+      "毛": "classifier for Chinese fractional monetary…; hair; feather",
+      "米": "rice; meter (classifier)",
+      "面前": "in front of; facing; (in the) presence (of)",
+      "明白": "clear; obvious; unequivocal",
+      "名单": "list of names",
+      "名人": "personage; celebrity",
+      "南": "south",
+      "难": "difficult (to...); problem; difficulty",
+      "南方": "south; the southern part of the country; the South",
+      "难过": "to feel sad; to feel unwell; (of life) to be difficult",
+      "难看": "ugly; unsightly",
+      "男人": "a man; a male; men",
+      "男生": "schoolboy; male student; boy",
+      "难题": "difficult problem",
+      "难听": "unpleasant to hear; coarse; vulgar",
+      "年级": "grade; year (in school, college etc)",
+      "年轻": "young",
+      "牛": "ox; cow; bull",
+      "努力": "to make an effort; to try hard; to strive",
+      "女人": "woman",
+      "女生": "schoolgirl; female student; girl",
+      "爬": "to crawl; to climb; to get up or sit up",
+      "怕": "to be afraid; to fear; to dread",
+      "拍照": "to take a picture",
+      "盘子": "tray; plate; dish",
+      "胖": "fat; plump",
+      "啤酒": "beer",
+      "平时": "ordinarily; in normal times; in peacetime",
+      "瓶子": "bottle",
+      "骑": "to sit astride; to ride (a horse, bike etc)",
+      "奇怪": "strange; odd; to marvel",
+      "其实": "actually; in fact; really",
+      "其他": "other; (something or someone) else; the rest",
+      "起": "classifier for occurrences or unpredictable…",
+      "起飞": "(of an aircraft) to take off",
+      "汽车": "car; automobile; bus",
+      "铅笔": "(lead) pencil",
+      "前年": "the year before last",
+      "前天": "the day before yesterday",
+      "清楚": "clear; distinct; to understand thoroughly",
+      "请假": "to request leave of absence",
+      "请客": "to give a dinner party; to entertain guests",
+      "秋天": "autumn",
+      "球场": "stadium; sports ground; court",
+      "裙子": "skirt",
+      "然后": "then; after that; afterwards",
+      "热情": "cordial; enthusiastic; passion",
+      "认得": "to recognize; to remember something (or someone) on seeing…",
+      "认为": "to believe; to think; to consider",
+      "认真": "conscientious; earnest; serious",
+      "容易": "easy; straightforward; likely",
+      "如果": "if; in case; in the event that",
+      "伞": "umbrella; parasol; damask silk",
+      "扫": "to sweep",
+      "沙发": "sofa",
+      "山": "mountain; hill",
+      "上衣": "jacket; upper outer garment",
+      "勺子": "scoop; ladle",
+      "身边": "at one's side; on hand",
+      "身高": "(a person's) height",
+      "声": "classifier for sounds; sound; voice",
+      "生活": "to live; life; livelihood",
+      "生气": "to get angry; to take offense; angry",
+      "声音": "voice; sound",
+      "市": "market; city",
+      "试": "to test; to try; experiment",
+      "室": "room",
+      "世界": "world",
+      "收": "to receive; to accept; to collect",
+      "收到": "to receive",
+      "受": "to receive; to accept; to suffer",
+      "瘦": "thin; to lose weight; (of clothing) tight",
+      "受到": "to receive; to be ...ed",
+      "叔叔": "father's younger brother; uncle",
+      "树": "tree",
+      "数学": "mathematics; mathematical",
+      "刷": "to brush; to paint; to daub",
+      "双": "two; double; pair",
+      "水平": "level (of achievement etc); standard; horizontal",
+      "司机": "chauffeur; driver",
+      "四季": "four seasons, namely: spring 春, summer 夏…",
+      "太阳": "sun",
+      "糖": "sugar; sweets; candy",
+      "特别": "unusual; special; very",
+      "提高": "to raise; to increase; to improve",
+      "体育": "sports; physical education",
+      "体育馆": "gym; gymnasium; stadium",
+      "甜": "sweet",
+      "跳": "to jump; to hop; to skip over",
+      "听说": "to hear (something said); one hears (that); hearsay",
+      "挺": "straight; erect; to stick out (a part of the body)",
+      "同事": "colleague; co-worker",
+      "同意": "to agree; to consent; to approve",
+      "头发": "hair (on the head)",
+      "突然": "sudden; abrupt; unexpected",
+      "图书馆": "library",
+      "腿": "leg; hip bone",
+      "外地": "parts of the country other than where one is",
+      "外卖": "(of a restaurant) to provide a takeout or…",
+      "外语": "foreign language",
+      "完成": "to complete; to accomplish",
+      "碗": "bowl; cup",
+      "晚点": "(of trains etc) late; delayed; behind schedule",
+      "晚会": "evening party",
+      "网球": "tennis; tennis ball",
+      "网站": "website",
+      "忘记": "to forget",
+      "为": "for; for the sake of; because of | to be; to act as",
+      "为了": "for; for the purpose of; in order to",
+      "卫生间": "bathroom; toilet; WC",
+      "文化": "culture; civilization; cultural",
+      "屋子": "house; room",
+      "西": "west",
+      "西北": "northwest",
+      "西方": "the West; the Occident; Western countries",
+      "西瓜": "watermelon",
+      "西南": "southwest",
+      "习惯": "habit; custom; usual practice",
+      "喜爱": "to like; to love; to be fond of",
+      "洗衣机": "washing machine; washer",
+      "洗澡": "to bathe; to take a shower",
+      "夏天": "summer",
+      "先": "first; in advance; earlier",
+      "香蕉": "banana",
+      "相信": "to be convinced (that something is true); to believe",
+      "箱子": "suitcase; chest; box",
+      "向": "towards; to face; to turn towards",
+      "像": "to resemble; to look like; image; portrait",
+      "相机": "camera",
+      "小区": "housing estate; community; neighborhood",
+      "小心": "to be careful; to take care",
+      "校园": "campus",
+      "校长": "(college, university) president; headmaster",
+      "鞋": "shoe",
+      "心里": "in one's heart; in one's mind",
+      "新年": "New Year",
+      "新闻": "news",
+      "新鲜": "fresh (experience, food etc); freshness; novel",
+      "信": "letter; to believe; to trust",
+      "信用卡": "credit card",
+      "行": "OK; capable; to walk; to travel | row; line; profession",
+      "行李": "luggage",
+      "兴趣": "interest; hobby",
+      "休假": "to go on vacation; to have a holiday; to take leave",
+      "需要": "to need; to want; to demand",
+      "选": "to choose; to pick; to select",
+      "选择": "to select; to pick; choice",
+      "学期": "term; semester",
+      "牙": "tooth; ivory",
+      "牙刷": "toothbrush",
+      "羊": "sheep; goat",
+      "养": "to raise (animals); to bring up (children); to keep (pets)",
+      "要求": "to request; to require; requirement",
+      "页": "page; leaf",
+      "一定": "surely; certainly; necessarily",
+      "一共": "altogether",
+      "一块儿": "together; at the same place",
+      "一样": "same; like; equal to",
+      "以后": "after; later; afterwards",
+      "以前": "before; formerly; previous",
+      "以上": "that level or higher; that amount or more",
+      "以外": "apart from; other than; except for",
+      "以为": "to think",
+      "以下": "that level or lower; that amount or less; the following",
+      "一般": "general; ordinary; so-so",
+      "一边": "one side; either side; on the one hand",
+      "一直": "straight (in a straight line); continuously; always",
+      "音乐": "music",
+      "银行": "bank",
+      "银行卡": "bank card; ATM card",
+      "饮料": "drink; beverage",
+      "应该": "ought to; should; must",
+      "影响": "influence; effect; to influence",
+      "用": "to use; to employ; to have to",
+      "邮件": "mail; post; email",
+      "游客": "traveler; tourist; (online gaming) guest player",
+      "游戏": "game; to play",
+      "邮箱": "mailbox; post office box; email",
+      "有关": "to have something to do with; to relate to; related to",
+      "有名": "famous; well-known",
+      "有用": "useful",
+      "又": "(once) again; also; both... and...",
+      "羽毛球": "badminton; shuttlecock",
+      "语言": "language",
+      "雨衣": "raincoat",
+      "遇到": "to meet; to run into; to come across",
+      "遇见": "to meet",
+      "园": "garden; park; orchard",
+      "员": "person; employee; member",
+      "愿意": "to wish; to want; ready",
+      "越": "the more ... the more ...; to exceed",
+      "月亮": "the moon",
+      "运动会": "sports competition",
+      "运动员": "athlete",
+      "咱们": "we or us (including both the speaker and the…",
+      "脏": "dirty; filthy; to get (something) dirty",
+      "怎么办": "what's to be done",
+      "怎样": "how; what kind",
+      "张": "classifier for flat objects, sheet; classifier for votes",
+      "着急": "to worry; to feel anxious; to feel a sense of urgency",
+      "照": "to shine; to illuminate; according to",
+      "照顾": "to take care of; to show consideration; to attend to",
+      "照片": "photograph; picture",
+      "照相": "to take a photograph",
+      "直到": "until",
+      "纸": "paper; classifier for documents, letter etc",
+      "只能": "can only; obliged to do something; to have no other choice",
+      "只是": "merely; only; just",
+      "只要": "if only; so long as",
+      "只有": "only have ...; there is only ...",
+      "中": "within; among; in | to hit (the mark); to be hit by",
+      "中间": "the middle; the inside; in the middle",
+      "终于": "at last; in the end; finally",
+      "种": "kind; type; sort | to plant; to grow",
+      "重要": "important; significant; major",
+      "周末": "weekend",
+      "主要": "main; principal; major",
+      "注意": "to take note of; to pay attention to",
+      "住院": "to be in hospital; to be hospitalized",
+      "字典": "Chinese character dictionary; (coll.) dictionary",
+      "自行车": "bicycle; bike",
+      "子": "(noun suffix); child; son; seed",
+      "总": "general; overall; to sum up",
+      "总是": "always",
+      "嘴": "mouth; beak; nozzle",
+      "最好": "best; (you) had better (do what we suggest)",
+      "最后": "final; last; finally",
+      "最近": "recently; soon; nearest",
+      "做客": "to be a guest or visitor",
+      "作业": "school assignment; homework; work",
+      "爱情": "romance; love (romantic)",
+      "爱心": "compassion; kindness; care for others",
+      "安检": "security check; to do a security check",
+      "安排": "to arrange; to plan; to set up",
+      "按": "to press; to push; to leave aside or shelve",
+      "按时": "on time; before deadline; on schedule",
+      "按照": "according to; in accordance with; in the light of",
+      "白酒": "baijiu, a spirit usually distilled from…",
+      "办公": "to handle official business; to work (esp. in an office)",
+      "办理": "to handle; to transact; to conduct",
+      "办事": "to handle (affairs); to work",
+      "棒": "excellent; great; stick; club",
+      "保护": "to protect; to defend; to safeguard",
+      "保证": "guarantee; to guarantee; to ensure",
+      "抱": "to hold; to carry (in one's arms); to hug",
+      "报考": "to enter oneself for an examination",
+      "报名": "to sign up; to enter one's name; to apply",
+      "抱歉": "to be sorry; to feel apologetic; sorry!",
+      "背": "the back (of the body) | to carry on one's back; to recite from memory",
+      "背包": "knapsack; rucksack; infantry pack",
+      "北部": "northern part",
+      "倍": "(two, three etc) -fold; times (multiplier); double",
+      "本科": "undergraduate course; undergraduate (attributive)",
+      "本来": "original; originally; at first",
+      "笨": "stupid; foolish; silly",
+      "鼻子": "nose",
+      "笔试": "written examination; paper test (for an applicant)",
+      "毕业": "graduation; to graduate; to finish school",
+      "毕业生": "graduate",
+      "便于": "easy to; convenient for",
+      "标准": "standard; norm; criterion",
+      "表": "watch; table; form; to express",
+      "表格": "form; table",
+      "表示": "(of someone) to express; to state; to show",
+      "表现": "to show; to show off; to display",
+      "表扬": "to praise; to commend",
+      "饼干": "biscuit; cracker; cookie",
+      "并": "and; furthermore; also",
+      "并且": "and; besides; moreover",
+      "播放": "to broadcast; to transmit (by radio or TV)",
+      "博士": "doctor; court academician (in feudal China); Ph.D.",
+      "不必": "need not; does not have to; not necessarily",
+      "不便": "inconvenient; inappropriate; unsuitable",
+      "不断": "unceasing; uninterrupted; continuous",
+      "不够": "not enough; insufficient; inadequate",
+      "不过": "only; merely; no more than",
+      "不论": "whatever; no matter what (who, how etc); regardless of",
+      "步": "a step; a pace; walk",
+      "部": "part; department; ministry; classifier for films, books, machines",
+      "不得不": "have no choice or option but to; cannot but; have to",
+      "部分": "part; share; section",
+      "不管": "not to be concerned; regardless of; no matter",
+      "不光": "not the only one; not only",
+      "不仅": "not just; not limited to; not only (..., but also ...)",
+      "不满": "resentful; discontented; dissatisfied",
+      "部门": "department; branch; section",
+      "不如": "not equal to; not as good as; inferior to",
+      "擦": "to rub; to scratch; to wipe",
+      "猜": "to guess",
+      "材料": "(raw) material; data",
+      "参观": "to look around; to tour; to visit",
+      "参赛": "to compete; to take part in a competition",
+      "餐厅": "dining hall; dining room; restaurant",
+      "操场": "playground; sports field; drill ground",
+      "厕所": "toilet; lavatory",
+      "查看": "to look over; to examine; to check up",
+      "茶叶": "tea; tea leaves",
+      "查找": "to search for; to look up",
+      "差点儿": "almost; nearly",
+      "产生": "to arise; to come into being; to come about",
+      "厂": "factory; yard; depot",
+      "场": "classifier for events, games, performances; field; venue",
+      "超过": "to surpass; to exceed; to outstrip",
+      "车速": "vehicle speed",
+      "车位": "parking spot; unloading point; garage place",
+      "城": "city walls; city; town",
+      "乘": "to ride; to mount; to make use of",
+      "成功": "success; to succeed",
+      "乘客": "passenger",
+      "诚实": "honest",
+      "成为": "to become; to turn into",
+      "乘坐": "to ride (in a vehicle)",
+      "吃惊": "to be startled; to be shocked; to be amazed",
+      "迟": "late; delayed; slow",
+      "重": "to repeat; repetition; again | heavy; serious",
+      "重新": "again; once more; re-",
+      "出差": "to go on an official or business trip",
+      "出口": "an exit; to speak; to export",
+      "出现": "to appear; to arise; to emerge",
+      "出行": "to go out somewhere (relatively short trip)",
+      "出租": "to rent",
+      "厨房": "kitchen",
+      "厨师": "cook; chef",
+      "窗": "window",
+      "窗户": "window",
+      "吹": "to blow; to play a wind instrument; to blast",
+      "词语": "word; term (e.g. technical term); expression",
+      "此": "this; these",
+      "此次": "this time",
+      "此外": "besides; in addition; moreover",
+      "从此": "from now on; since then; henceforth",
+      "从来": "always; at all times; never",
+      "从中": "from within; therefrom",
+      "粗": "coarse; rough; thick (for cylindrical objects)",
+      "粗心": "careless; thoughtless",
+      "村": "village",
+      "存": "to deposit; to store; to keep",
+      "错过": "to miss (train, opportunity etc)",
+      "错误": "mistaken; false; wrong",
+      "答应": "to answer; to respond; to answer positively",
+      "答": "to answer; to reply; to respond",
+      "答案": "answer; solution",
+      "达到": "to reach; to achieve; to attain",
+      "打招呼": "to greet someone by word or action; to give prior notice",
+      "打败": "to defeat; to overpower; to beat",
+      "打工": "to work a temporary or casual job",
+      "打扰": "to disturb; to bother; to trouble",
+      "打印": "to print (out)",
+      "打印机": "printer",
+      "打折": "to give a discount",
+      "打针": "to give or have an injection",
+      "大巴": "(coll.) large bus; coach",
+      "大大": "greatly; enormously; uncle",
+      "大夫": "doctor; physician",
+      "大量": "great amount; large quantity; bulk",
+      "大赛": "grand contest",
+      "大厅": "hall; lobby",
+      "大约": "approximately; probably",
+      "大自然": "nature (the natural world)",
+      "待": "to stay | to wait; to treat; to deal with",
+      "戴": "to put on or wear (glasses, hat, gloves etc); to respect",
+      "袋子": "bag",
+      "单位": "unit (of measure); unit; work unit",
+      "当": "to act as; to serve as; when; at that time",
+      "当时": "then; at that time; while",
+      "刀": "knife; blade; single-edged sword",
+      "导游": "tour guide; guidebook; to conduct a tour",
+      "倒": "to pour; to turn upside down; contrary to expectation | to fall; to collapse",
+      "道": "road; path; way; classifier for questions or courses of a meal",
+      "到底": "finally; in the end; when all is said and done",
+      "到来": "to arrive; arrival; advent",
+      "道路": "road; path; way",
+      "道歉": "to apologize",
+      "得意": "proud of oneself; pleased with oneself; complacent",
+      "登机": "to board a plane",
+      "等到": "to wait until; by the time when (something is ready etc)",
+      "低": "low; beneath; to lower (one's head)",
+      "低价": "low price",
+      "低温": "low temperature",
+      "低于": "to be lower than",
+      "底": "bottom; base; end (of a month or year)",
+      "底下": "the location below something; afterwards",
+      "地球": "the earth",
+      "地址": "address",
+      "点名": "roll call; to mention someone by name; by name",
+      "点头": "to nod",
+      "电动车": "electric vehicle (scooter, bicycle, car etc)",
+      "电视剧": "TV series; TV drama",
+      "掉": "to fall; to drop; to lag behind",
+      "调查": "investigation; inquiry; to investigate",
+      "订": "to book; to order; to subscribe",
+      "定": "to decide; to fix; to book; definitely",
+      "东部": "the east; eastern part",
+      "动车": "(PRC) (D- or C-class) high-speed train; power car",
+      "动作": "movement; motion; action",
+      "读者": "reader",
+      "堵车": "traffic jam; (of traffic) to get congested",
+      "度假": "to go on holidays; to spend one's vacation",
+      "肚子": "belly; abdomen; stomach",
+      "短信": "text message; SMS",
+      "队": "team; line (of people); group",
+      "对方": "the other person; the other side; the other party",
+      "对面": "(sitting) opposite; across (the street); directly in front",
+      "对于": "regarding; as far as (something) is concerned",
+      "队员": "team member",
+      "队长": "captain; team leader",
+      "顿": "classifier for meals, beatings, scoldings…; to stop",
+      "多么": "how (wonderful etc); what (a great idea etc)",
+      "多数": "majority; most",
+      "多样": "diverse; diversity; manifold",
+      "而": "and; as well as; and so",
+      "儿童": "child",
+      "发出": "to issue (an order, decree etc); to send out; to dispatch",
+      "发送": "to transmit; to dispatch; to issue",
+      "法": "law; method; way",
+      "法律": "law",
+      "翻译": "to translate; to interpret; translator",
+      "烦": "to feel vexed; to bother; to trouble",
+      "烦恼": "to be worried; to be distressed; worries",
+      "反对": "to oppose; to be against; to object to",
+      "方面": "respect; aspect; field",
+      "方式": "way; manner; style",
+      "房东": "landlord",
+      "房租": "rent for a room or house",
+      "放弃": "to renounce; to abandon; to give up",
+      "放松": "to relax; to slacken; to loosen",
+      "费": "fee; cost; to spend",
+      "费用": "cost; expenditure; expense",
+      "分数": "(exam) grade; mark; score",
+      "分为": "to divide something into (parts); to subdivide",
+      "份": "share; portion; classifier for gifts, newspapers, copies",
+      "丰富": "to enrich; rich; plentiful",
+      "风景": "scenery; landscape",
+      "否则": "otherwise; if not; or (else)",
+      "幅": "classifier for pictures and paintings; width",
+      "符合": "in keeping with; in accordance with; tallying with",
+      "付": "to pay; to hand over",
+      "父母": "father and mother; parents",
+      "父女": "father and daughter",
+      "父亲": "father",
+      "复印": "to photocopy; to duplicate a document",
+      "复杂": "complicated; complex",
+      "负责": "to be responsible for; to be in charge of",
+      "负责人": "person in charge",
+      "父子": "father and son",
+      "改": "to change; to alter; to transform",
+      "改变": "to change; to alter; to transform",
+      "干杯": "to drink a toast; Cheers! (proposing a toast)",
+      "赶": "to hurry; to catch up with; to rush",
+      "敢": "to dare; daring; (polite) may I venture",
+      "感": "to feel; to sense; feeling",
+      "感动": "to move (someone); to touch (someone emotionally); moving",
+      "赶紧": "hurriedly; without delay",
+      "感觉": "feeling; impression; sensation",
+      "赶快": "quickly; at once",
+      "感情": "emotion; sentiment; affection",
+      "感人": "touching; moving",
+      "赶上": "to keep up with; to catch up with; to overtake",
+      "感受": "to sense; perception; to feel (through the senses)",
+      "感谢": "(express) thanks; gratitude; grateful",
+      "干活儿": "to work; to be employed",
+      "钢琴": "piano",
+      "高价": "high price",
+      "高考": "college entrance exam",
+      "高速": "high speed; expressway",
+      "高温": "high temperature",
+      "高于": "greater than; to exceed",
+      "胳膊": "arm",
+      "歌声": "singing voice",
+      "歌手": "singer",
+      "各": "each; every",
+      "各地": "in all parts of (a country); various regions",
+      "各个": "every; various; separately, one by one",
+      "各位": "everybody; all (guests, colleagues etc); all of you",
+      "各种": "every kind of; all kinds of; various",
+      "更加": "more (than something else); even more",
+      "工厂": "factory",
+      "功夫": "skill; art; kung fu",
+      "公共": "public; common; communal",
+      "功课": "homework; assignment; task",
+      "公里": "kilometer",
+      "公路": "highway; road",
+      "工人": "worker",
+      "工资": "wages; pay",
+      "共": "together; in total; common",
+      "共同": "common; joint; jointly",
+      "够": "enough (sufficient); enough (too much)",
+      "购买": "to purchase; to buy",
+      "购物": "shopping",
+      "估计": "to estimate; to reckon; (coll.) to suppose",
+      "姑娘": "girl; young woman; young lady",
+      "鼓励": "to encourage",
+      "顾客": "customer; client",
+      "故意": "deliberately; on purpose",
+      "挂": "to hang or suspend (from a hook etc); to hang up (the phone)",
+      "关键": "crucial point; crux; key",
+      "观看": "to watch; to view",
+      "观众": "spectators; audience; visitors (to an exhibition etc)",
+      "管": "to manage; to be in charge of; tube; pipe",
+      "管理": "to supervise; to manage; to administer",
+      "光": "light; ray; only; used up",
+      "广播": "broadcast; broadcasting; to broadcast",
+      "广告": "to advertise; a commercial; advertisement",
+      "逛": "to stroll; to visit",
+      "规定": "to stipulate; to specify; to prescribe",
+      "国籍": "nationality",
+      "国际": "international",
+      "果汁": "fruit juice",
+      "过程": "course of events; process",
+      "海洋": "ocean",
+      "害羞": "shy; embarrassed; bashful",
+      "寒假": "winter vacation",
+      "寒冷": "cold (climate); frigid; very cold",
+      "喊": "to yell; to shout; to call out for (a person)",
+      "汗": "sweat; perspiration",
+      "航班": "(scheduled) flight; (scheduled) sailing",
+      "好处": "benefit; advantage; merit",
+      "好好": "well; carefully; nicely",
+      "好笑": "laughable; funny; ridiculous",
+      "合格": "to meet the standard required; qualified",
+      "盒子": "box; case",
+      "红包": "money wrapped in red as a gift; bonus payment; kickback",
+      "厚": "thick; deep or profound; kind",
+      "后悔": "to regret; to feel remorse",
+      "忽然": "suddenly; all of a sudden",
+      "互联网": "Internet",
+      "护士": "nurse",
+      "互相": "each other; mutually; mutual",
+      "话剧": "stage play; modern drama",
+      "怀疑": "to doubt (something); to be skeptical of",
+      "坏处": "harm; troubles",
+      "环保": "environmental protection; environmentally friendly",
+      "换乘": "to change train (plane, bus etc)",
+      "回复": "to reply; to recover; to return (to a previous condition)",
+      "回信": "to reply; to write back; letter written in reply",
+      "回忆": "to recall; memories",
+      "会员": "member",
+      "活": "to live; alive; work",
+      "活动": "to exercise; to move about; to operate",
+      "活泼": "lively; vivacious; brisk",
+      "火": "fire; urgent; ammunition",
+      "货": "goods; money; commodity",
+      "获得": "to obtain; to receive; to get",
+      "获奖": "to win an award",
+      "获取": "to gain; to get; to acquire",
+      "基本": "basic; fundamental; main",
+      "基本上": "basically; on the whole",
+      "基础": "base; foundation; basis",
+      "激动": "to move emotionally; to stir up (emotions); to excite",
+      "积极": "active; energetic; vigorous",
+      "积累": "to accumulate; accumulation; cumulative",
+      "及时": "timely; at the right time; promptly",
+      "即使": "even if; even though",
+      "既": "already; since; both... (and...)",
+      "寄": "to send; to mail; to entrust",
+      "计划": "plan; project; program",
+      "既然": "since; as; this being the case",
+      "技术": "technology; technique; skill",
+      "继续": "to continue; to proceed with; to go on with",
+      "记者": "reporter; journalist",
+      "加班": "to work overtime",
+      "家具": "furniture",
+      "加快": "to accelerate; to speed up",
+      "加强": "to reinforce; to strengthen; to enhance",
+      "加入": "to become a member; to join; to mix into",
+      "加上": "plus; to put in; to add",
+      "家庭": "family; household",
+      "家乡": "hometown; native place",
+      "加油": "to add oil; to top up with gas; to refuel",
+      "加油站": "gas station",
+      "家长": "head of a household; family head; patriarch",
+      "假": "fake; false; artificial",
+      "价格": "price",
+      "价钱": "price",
+      "假日": "a holiday; a day off",
+      "减": "to lower; to decrease; to reduce",
+      "减轻": "to lighten; to ease; to alleviate",
+      "减少": "to lessen; to decrease; to reduce",
+      "健身": "to exercise; to keep fit; to work out",
+      "健身房": "gym; gymnasium",
+      "建议": "to propose; to suggest; to recommend",
+      "江": "river",
+      "将": "will; shall; to use",
+      "将来": "in the future; future; the future",
+      "将要": "will; shall; to be going to",
+      "奖": "prize; award; encouragement",
+      "奖金": "premium; award money; bonus",
+      "奖学金": "scholarship",
+      "降": "to drop; to fall; to come down",
+      "降低": "to reduce; to lower; to bring down",
+      "降价": "to cut the price; to drive down the price; to get cheaper",
+      "降落": "to descend; to land",
+      "降温": "to become cooler; to lower the temperature; cooling",
+      "交": "to hand over; to deliver; to pay (money)",
+      "骄傲": "pride; arrogance; conceited",
+      "交警": "traffic police",
+      "交流": "to exchange; exchange; communication",
+      "郊区": "suburban district; outskirts; suburbs",
+      "交通": "to be connected; traffic; transportation",
+      "教练": "instructor; sports coach; trainer",
+      "教师": "teacher",
+      "教授": "professor; to instruct; to lecture on",
+      "教学": "teaching; instruction",
+      "教育": "to educate; to teach; education",
+      "叫作": "to call; to be called",
+      "街道": "street; subdistrict; residential district",
+      "接受": "to accept; to acquiesce",
+      "接着": "to catch and hold on; to continue; to go on to do something",
+      "结果": "outcome; result; conclusion",
+      "节假日": "public holiday",
+      "节约": "to economize; to conserve (resources); economy",
+      "结账": "to pay the bill; to settle accounts; also written 結帳|结帐",
+      "解释": "explanation; to explain; to interpret",
+      "今后": "hereafter; henceforth; in the future",
+      "仅": "barely; only; merely",
+      "尽管": "despite; although; even though",
+      "仅仅": "barely; only; merely",
+      "紧张": "nervous; keyed up; intense",
+      "进入": "to enter; to join; to go into",
+      "进行": "to advance; to conduct; underway",
+      "禁止": "to prohibit; to forbid; to ban",
+      "精彩": "wonderful; marvelous; brilliant",
+      "经济": "economy; economic",
+      "京剧": "Beijing opera",
+      "经历": "experience; to experience; to go through",
+      "经验": "experience; to experience",
+      "警察": "police; police officer",
+      "景点": "tourist attraction; scenic spot",
+      "景区": "scenic area",
+      "景色": "scenery; scene; landscape",
+      "竟然": "unexpectedly; to one's surprise; in spite of everything",
+      "竞争": "to compete; competition",
+      "镜子": "mirror",
+      "究竟": "to go to the bottom of a matter; after all",
+      "就是": "exactly; precisely; only",
+      "举": "to lift; to hold up; to cite",
+      "举办": "to conduct; to hold",
+      "举例": "to give an example",
+      "举行": "to hold (a meeting, ceremony etc)",
+      "聚": "to congregate; to assemble; to mass",
+      "聚餐": "communal meal; formal dinner of club or group",
+      "聚会": "party; gathering; to meet",
+      "拒绝": "to refuse; to decline; to reject",
+      "距离": "distance; to be apart from",
+      "剧院": "theater",
+      "开玩笑": "to play a joke; to make fun of; to joke",
+      "看法": "way of looking at a thing; view; opinion",
+      "烤": "to roast; to bake; to broil",
+      "考虑": "to think over; to consider; consideration",
+      "考生": "exam candidate; student whose name has been put forward for…",
+      "棵": "classifier for trees, cabbages, plants etc",
+      "科技": "science and technology",
+      "科学": "science; scientific knowledge; scientific",
+      "咳": "cough",
+      "咳嗽": "to cough",
+      "可惜": "it is a pity; what a pity; unfortunately",
+      "克": "gram",
+      "课程": "course; academic program",
+      "客气": "polite; courteous; formal",
+      "课堂": "classroom",
+      "客厅": "drawing room (room for arriving guests); living room",
+      "肯定": "to be certain; to be positive; assuredly",
+      "空": "empty; sky; air | free time; vacant",
+      "空气": "air; atmosphere",
+      "恐怕": "fear; to dread; I'm afraid that...",
+      "口语": "colloquial speech; spoken language; vernacular language",
+      "苦": "bitter; hardship; pain",
+      "快餐": "fast food; snack; quick meal",
+      "快递": "express delivery",
+      "快速": "fast; high-speed; rapid",
+      "困": "sleepy | to trap; hard-pressed",
+      "困难": "difficult; challenging; straitened circumstances",
+      "拉": "to pull; to play (a bowed instrument); to drag",
+      "垃圾": "trash; refuse; garbage",
+      "辣": "hot (spicy); pungent; to sting",
+      "来不及": "there's not enough time (to do something)",
+      "来得及": "to have enough time; can do it in time; can still make it",
+      "懒": "lazy",
+      "浪费": "to waste; to squander",
+      "浪漫": "romantic",
+      "老虎": "tiger",
+      "老家": "native place; place of origin; home state or region",
+      "老年": "elderly; old age; autumn of one's years",
+      "老是": "always",
+      "冷静": "calm; cool-headed; dispassionate",
+      "理发": "to get a haircut; to have one's hair done",
+      "理解": "to comprehend; to understand",
+      "礼貌": "courtesy; politeness; manners",
+      "理想": "an ideal; a dream; ideal",
+      "厉害": "terrible; intense; severe",
+      "力气": "strength",
+      "例如": "for example; for instance; such as",
+      "例子": "case; (for) instance; example",
+      "俩": "both; some; two",
+      "连": "to link; to join; to connect",
+      "联系": "connection; contact; relation",
+      "凉": "cool; cold",
+      "量": "to measure | amount; quantity",
+      "亮": "bright; clear; resonant",
+      "列": "to arrange; to line up; file",
+      "零下": "below zero",
+      "零花钱": "pocket money; allowance",
+      "零钱": "change (of money); small change; pocket money",
+      "零食": "between-meal nibbles; snacks",
+      "另": "other; another; separate",
+      "另外": "additional; in addition; besides",
+      "留": "to leave (a message etc); to retain; to stay",
+      "流": "to flow; to disseminate; to circulate or spread",
+      "流利": "fluent",
+      "留下": "to leave behind; to stay behind; to remain",
+      "流行": "to spread; to propagate; popular",
+      "路过": "to pass by or through",
+      "旅馆": "hotel",
+      "旅客": "traveler; tourist",
+      "旅行": "to travel; journey; trip",
+      "律师": "lawyer",
+      "乱": "in confusion or disorder; in a confused state of mind",
+      "落": "to fall; to drop; to set (of the sun) | to leave out",
+      "麻烦": "trouble; inconvenience; inconvenient",
+      "馒头": "steamed bun",
+      "满": "to fill; full; filled",
+      "毛巾": "towel",
+      "毛衣": "(wool) sweater",
+      "帽子": "hat; cap; (fig.) label",
+      "美": "beautiful; very satisfactory; good",
+      "美好": "beautiful; fine",
+      "美景": "beautiful scenery",
+      "美丽": "beautiful",
+      "美食": "culinary delicacy; fine food; gourmet food",
+      "梦": "dream; (bound form) to dream",
+      "梦想": "(fig.) to dream of; dream",
+      "密码": "cipher; secret code; password",
+      "免费": "free (of charge)",
+      "面对": "to face; to confront",
+      "面试": "to be interviewed (as a candidate); interview",
+      "秒": "second (unit of time); arc second (angular measurement unit)",
+      "民族": "nationality; ethnic group",
+      "末": "tip; end; final stage",
+      "母女": "mother and daughter; mother-daughter",
+      "母亲": "mother",
+      "母子": "mother and child; parent and subsidiary (companies)",
+      "目标": "target; goal; objective",
+      "目的": "purpose; aim; goal",
+      "目的地": "destination (location)",
+      "目前": "at the present time; currently",
+      "耐心": "to be patient; patience",
+      "南部": "southern part",
+      "难道": "don't tell me ...; could it be that...?",
+      "男士": "man; gentleman",
+      "难受": "to feel unwell; to suffer pain; to be difficult to bear",
+      "难忘": "unforgettable",
+      "男性": "the male sex; a male",
+      "内": "inside; inner; internal",
+      "内容": "content; substance; details",
+      "内心": "heart; innermost being",
+      "能否": "whether or not; can it or can't it; is it possible?",
+      "能够": "to be capable of; to be able to; can",
+      "能力": "capability; ability",
+      "嗯": "uh-huh; hmm; yes (interjection)",
+      "年底": "the end of the year; year-end",
+      "年龄": "(a person's) age",
+      "农村": "rural area; village",
+      "弄": "to do; to manage; to handle",
+      "女性": "woman; the female sex",
+      "暖和": "warm; nice and warm",
+      "偶尔": "occasionally; once in a while; sometimes",
+      "拍": "to pat; to clap; to slap",
+      "排": "row; line; classifier for rows; to arrange",
+      "牌": "sign; brand; playing card",
+      "排队": "to line up",
+      "排球": "volleyball",
+      "牌子": "sign; trademark; brand",
+      "判断": "to judge; to determine; judgment",
+      "陪": "to accompany; to keep someone company; to assist",
+      "批评": "to criticize; criticism",
+      "皮肤": "skin",
+      "脾气": "character; temperament; disposition",
+      "皮鞋": "leather shoes",
+      "篇": "classifier for written items: chapter, article; sheet",
+      "片": "classifier for slices, tablets, tract of land…",
+      "乒乓球": "table tennis; ping-pong; table tennis ball",
+      "平常": "ordinary; common; usually",
+      "破": "broken; damaged; worn out",
+      "葡萄": "grape",
+      "葡萄酒": "(grape) wine",
+      "普遍": "universal; general; widespread",
+      "普通": "common; ordinary; general",
+      "普通话": "Mandarin (common language); Putonghua; ordinary speech",
+      "期": "period; term; issue (of a periodical)",
+      "期末": "end of term",
+      "期中": "interim; midterm",
+      "其次": "next; secondly",
+      "其中": "among; in; included among these",
+      "起到": "to have (a (motivating etc) effect)",
+      "气": "air; gas; breath; to be angry",
+      "气候": "(meteorology) climate; (fig.) climate",
+      "汽水": "soda pop; carbonated soft drink",
+      "气温": "air temperature",
+      "千克": "kilogram",
+      "千万": "countless; many; ten million",
+      "签证": "visa; to issue a visa",
+      "前方": "ahead; the front",
+      "前后": "around; from beginning to end; all around",
+      "强": "strong; powerful; better",
+      "敲": "to hit; to strike; to tap",
+      "桥": "bridge",
+      "巧": "opportunely; coincidentally; as it happens",
+      "巧克力": "chocolate",
+      "亲戚": "a relative (i.e. family relation)",
+      "琴": "musical instrument (esp. stringed or keyboard)",
+      "轻": "light; easy; gentle",
+      "青年": "youth; youthful years; young person",
+      "轻松": "light; gentle; relaxed",
+      "情况": "circumstances; state of affairs; situation",
+      "庆祝": "to celebrate",
+      "球队": "sports team",
+      "球迷": "fan (ball sports)",
+      "区": "area; region; district",
+      "区别": "difference; to distinguish; to discriminate",
+      "取": "to take; to get; to choose",
+      "取得": "to acquire; to get; to obtain",
+      "取消": "to cancel; cancellation",
+      "全": "all; whole; entire",
+      "全部": "whole; all",
+      "全都": "all; without exception",
+      "全球": "entire; total; global",
+      "全身": "the whole body; (typography) em",
+      "缺": "deficiency; lack; scarce",
+      "缺点": "weak point; fault; shortcoming",
+      "缺少": "lack; shortage of; shortfall",
+      "却": "but; yet; however",
+      "确实": "indeed; really; reliable",
+      "然而": "however; yet; but",
+      "热闹": "bustling with noise and excitement; lively",
+      "人生": "life (one's time on earth)",
+      "人数": "number of people",
+      "人员": "staff; crew; personnel",
+      "任何": "any; whatever; whichever",
+      "任务": "mission; assignment; task",
+      "扔": "to throw; to throw away",
+      "仍": "still; yet; to remain",
+      "仍然": "still; as before; yet",
+      "日常": "day-to-day; daily; everyday",
+      "日记": "diary",
+      "日期": "date",
+      "日子": "day; a (calendar) date; days of one's life",
+      "入": "to enter; to go into; to join",
+      "入口": "entrance; to import",
+      "入学": "to enter a school or college",
+      "入住": "to check in (at a hotel etc)",
+      "散步": "to take a walk; to go for a walk",
+      "扫码": "to scan a QR code or barcode",
+      "森林": "forest",
+      "商量": "to consult; to talk over; to discuss",
+      "商品": "commodity; goods; merchandise",
+      "伤心": "to grieve; to be broken-hearted; to feel deeply hurt",
+      "上门": "to drop in; to visit; to lock a door",
+      "稍": "somewhat; a little",
+      "稍微": "a little bit",
+      "少见": "rare; seldom seen; (formal) it's a rare pleasure to see you",
+      "少量": "a smidgen; a little bit; a few",
+      "少数": "small number; few; minority",
+      "少年": "early youth; youngster; young man",
+      "社会": "society",
+      "摄氏度": "°C (degrees Celsius)",
+      "身": "body; classifier for suits of clothes",
+      "深": "deep (lit. and fig.)",
+      "身份证": "identity card; ID",
+      "申请": "to apply for something; application form",
+      "甚至": "even; so much so that",
+      "生": "to be born; to give birth; life; raw; student",
+      "生命": "life; living being; creature",
+      "生意": "business",
+      "省": "to save; to economize | province",
+      "剩": "to remain; to be left; to have as remainder",
+      "失败": "to be defeated; to lose; to fail (e.g. experiments)",
+      "师傅": "master; qualified worker",
+      "失去": "to lose",
+      "师生": "teachers and students",
+      "失望": "disappointed; to lose hope; to despair",
+      "十分": "very; completely; utterly",
+      "实际": "reality; practice; practical",
+      "时间表": "schedule; timetable",
+      "实际上": "in fact; in reality; as a matter of fact",
+      "食品": "foodstuff; food; provisions",
+      "食堂": "dining hall; cafeteria",
+      "食物": "food",
+      "实在": "really; actually; indeed",
+      "十字路口": "crossroads; intersection",
+      "使": "to make; to cause; to use",
+      "使馆": "consulate; diplomatic mission",
+      "使用": "to use; to employ; to apply",
+      "市场": "marketplace; market (also in abstract)",
+      "是否": "whether (or not); if; is or isn't",
+      "适合": "to fit; to suit",
+      "世纪": "century",
+      "视频": "video",
+      "市区": "urban district; downtown; city center",
+      "试题": "exam question; test topic",
+      "适应": "to adapt; to fit; to suit",
+      "收费": "to charge a fee",
+      "收入": "to take in; income; revenue",
+      "收拾": "to put in order; to tidy up; to pack",
+      "收听": "to listen to (a radio broadcast)",
+      "首": "classifier for songs and poems; head; first",
+      "首都": "capital (city)",
+      "首先": "first (of all); in the first place",
+      "受不了": "unbearable; unable to endure; can't stand",
+      "售票员": "ticket seller",
+      "受伤": "to sustain injuries; wounded (in an accident etc); harmed",
+      "输": "to lose (a game); to input; to transport",
+      "熟": "ripe; cooked; familiar; skilled",
+      "熟悉": "to be familiar with; to know well",
+      "暑假": "summer vacation",
+      "数": "number; figure | to count",
+      "数量": "amount; quantity; quantitative",
+      "树林": "woods; grove; forest",
+      "数字": "numeral; digit; number",
+      "帅": "handsome; smart; commander-in-chief",
+      "顺便": "conveniently; in passing; without much extra effort",
+      "顺利": "smoothly; without a hitch",
+      "顺序": "sequence; order",
+      "说法": "way of saying something; statement; opinion",
+      "说明": "to explain; to illustrate; to indicate",
+      "说明书": "(technical) manual; (book of) directions",
+      "硕士": "master's degree; person who has a master's degree",
+      "死": "to die; dead; extremely",
+      "速度": "speed; rate; velocity",
+      "塑料": "plastics",
+      "酸": "sour; sore; aching",
+      "酸奶": "yogurt",
+      "算": "to calculate; to count as; to regard as",
+      "随便": "as one wishes; as one pleases; at random",
+      "随着": "along with; in the wake of; following",
+      "孙女": "son's daughter; granddaughter",
+      "孙子": "grandson; son's son",
+      "所有": "all; to have; to possess",
+      "台": "classifier for machines or vehicles; platform; stage",
+      "抬": "to lift; to raise; (of two or more persons) to carry",
+      "抬头": "to raise one's head; to gain ground",
+      "态度": "manner; bearing; attitude",
+      "弹": "to play (a stringed instrument); to pluck",
+      "谈": "to speak; to talk; to converse",
+      "汤": "soup",
+      "躺": "to recline; to lie down",
+      "趟": "classifier for trips; a trip; a time",
+      "讨论": "to discuss; to talk over",
+      "讨厌": "to dislike; to loathe; disagreeable",
+      "特点": "characteristic (feature); trait; feature",
+      "提": "to carry (in one's hand); to lift; to mention; to raise",
+      "提出": "to raise (an issue); to propose; to put forward",
+      "提到": "to mention; to raise (a subject); to refer to",
+      "提供": "to offer; to supply; to provide",
+      "提前": "to shift to an earlier date; to do something ahead of time",
+      "提醒": "to remind; to call attention to; to warn of",
+      "体检": "physical examination; health check-up",
+      "体温": "(body) temperature",
+      "体重": "body weight",
+      "填写": "to fill in a form; to write data in a box",
+      "条件": "condition; circumstance; term",
+      "听力": "hearing; listening ability",
+      "听众": "audience; listeners",
+      "停": "to stop; to halt; to park (a car)",
+      "停车": "to pull up (stop one's vehicle); to park",
+      "停车场": "parking lot; car park",
+      "停止": "to stop; to halt; to cease",
+      "通": "to go through; to connect; open; to understand",
+      "通过": "to pass through; to get through; to adopt (a resolution)",
+      "通知": "to notify; to inform; notice",
+      "童年": "childhood",
+      "同时": "at the same time; simultaneously",
+      "同样": "same; equal; equivalent",
+      "桶": "bucket; (trash) can; barrel (of oil etc)",
+      "痛": "pain; ache; painful",
+      "头痛": "to have a headache",
+      "图": "picture; drawing; map; diagram",
+      "图片": "picture; photograph",
+      "土": "earth; soil; dust; rustic",
+      "推": "to push; to postpone; to recommend",
+      "推迟": "to postpone; to put off; to defer",
+      "推出": "to push out; to release; to launch",
+      "脱": "to shed; to take off; to escape",
+      "袜子": "socks; stockings",
+      "外出": "to go out; to go away (on a trip etc)",
+      "外套": "coat; jacket",
+      "完全": "complete; whole; totally",
+      "晚安": "Good night!; Good evening!",
+      "晚餐": "evening meal; dinner",
+      "网购": "Internet shopping; to purchase online",
+      "往往": "usually; in many cases; more often than not",
+      "网页": "web page",
+      "网友": "online friend; Internet user",
+      "网址": "website; web address; URL",
+      "危险": "danger; dangerous",
+      "味": "taste; flavor; smell",
+      "味道": "flavor; taste; (fig.) feeling (of ...)",
+      "卫生": "health; hygiene; sanitation",
+      "温度": "temperature",
+      "闻": "to smell; to hear; news",
+      "文件": "document; file",
+      "文章": "article; essay; literary works",
+      "文字": "character; script; writing",
+      "污染": "to pollute; to contaminate (lit. and fig.)",
+      "无": "not to have; no; without",
+      "无法": "unable to; incapable of",
+      "无聊": "bored; boring; senseless",
+      "无论": "no matter what or how; regardless of whether...",
+      "午餐": "lunch; luncheon",
+      "误会": "to misunderstand; to mistake; misunderstanding",
+      "吸": "to breathe; to suck in; to absorb",
+      "西部": "western part",
+      "西红柿": "tomato",
+      "吸引": "to attract; to appeal to; to fascinate",
+      "细": "thin; slender; fine; careful",
+      "细心": "careful; attentive",
+      "下降": "to decline; to drop; to fall",
+      "鲜": "fresh; bright (in color); delicious",
+      "鲜花": "flower; fresh flowers",
+      "咸": "salty",
+      "现金": "cash",
+      "羡慕": "to envy; to admire",
+      "线上": "online",
+      "线下": "offline; below the line",
+      "现有": "currently existing; currently available",
+      "香": "fragrant; aromatic; savory",
+      "相比": "to compare",
+      "相反": "opposite; contrary",
+      "相互": "each other; mutual",
+      "相同": "identical; same",
+      "详细": "detailed; in detail; minute",
+      "响": "to make a sound; to ring; loud; noise",
+      "想法": "way of thinking; opinion; notion",
+      "项": "item; classifier for projects, tasks, rules",
+      "消息": "news; information",
+      "小吃": "snack; refreshments",
+      "小伙子": "young man; young guy; lad",
+      "小说": "novel; fiction",
+      "小组": "group",
+      "效果": "result; effect; efficacy",
+      "笑话": "joke; jest; to laugh at",
+      "血": "blood",
+      "心": "heart; mind; feeling",
+      "辛苦": "exhausting; hard; tough",
+      "心情": "mood; frame of mind",
+      "信号": "signal",
+      "信息": "information; news; message",
+      "信心": "confidence; faith (in someone or something)",
+      "兴奋": "excited; excitement; (physiology) excitation",
+      "星星": "(coll.) a star; the stars in the sky",
+      "醒": "to wake up; to be awake; to become aware",
+      "性": "nature; character; sex; gender",
+      "性别": "gender; sex",
+      "幸福": "happiness; happy; blessed",
+      "性格": "nature; disposition; temperament",
+      "兄弟": "brothers; younger brother; buddy",
+      "熊": "bear",
+      "修": "to decorate; to embellish; to repair",
+      "修理": "to repair; to fix; to prune",
+      "许多": "many; much; a lot of",
+      "学费": "tuition fee; tuition",
+      "学院": "college; educational institute; school",
+      "压": "to press; to push down; pressure",
+      "压力": "pressure",
+      "牙膏": "toothpaste",
+      "亚洲": "Asia",
+      "烟": "cigarette; tobacco; smoke",
+      "盐": "salt",
+      "严格": "strict; stringent; tight",
+      "研究": "research; a study; to research",
+      "研究生": "graduate student; postgraduate student; research student",
+      "严重": "grave; serious; severe",
+      "演": "to perform; to act; to show (a film)",
+      "演唱": "to sing (for an audience); vocal performance",
+      "演出": "to act (in a play); to perform; to put on (a performance)",
+      "眼镜": "spectacles; eyeglasses",
+      "眼前": "before one's eyes; now; at present",
+      "演员": "actor or actress; performer",
+      "阳光": "sunshine; (of personality) upbeat; energetic",
+      "养成": "to cultivate; to raise; to form (a habit)",
+      "样子": "appearance; manner; pattern",
+      "邀请": "to invite; invitation",
+      "要是": "(coll.) if",
+      "钥匙": "key",
+      "也许": "perhaps; maybe",
+      "夜": "night",
+      "夜晚": "night",
+      "叶子": "leaf",
+      "一切": "everything; every; all",
+      "已": "already",
+      "以内": "within; less than",
+      "意见": "idea; opinion; suggestion",
+      "一生": "all one's life; throughout one's life",
+      "艺术": "art",
+      "因此": "thus; consequently; as a result",
+      "引起": "to give rise to; to lead to; to cause",
+      "印象": "impression; a memory",
+      "赢": "to beat; to win; to profit",
+      "赢得": "to win; to gain",
+      "应聘": "to accept a job offer; to apply for an advertised position",
+      "勇敢": "brave; courageous",
+      "永远": "forever; eternal",
+      "用来": "to be used for",
+      "用于": "to use in; to use on; to use for",
+      "优点": "merit; benefit; strong point",
+      "幽默": "humor; humorous",
+      "优秀": "outstanding; excellent",
+      "由": "by; from; because of; to be up to (someone)",
+      "油": "oil; fat; grease",
+      "尤其": "especially; particularly",
+      "游玩": "to amuse oneself; to have fun; to go sightseeing",
+      "由于": "due to; as a result of; thanks to",
+      "友好": "friendly; amicable; close friend",
+      "友情": "friendly feelings; friendship",
+      "有趣": "interesting; fascinating; amusing",
+      "有效": "effective; in effect; valid",
+      "友谊": "companionship; fellowship; friendship",
+      "有着": "to have; to possess",
+      "愉快": "cheerful; cheerily; delightful",
+      "于是": "thereupon; as a result; consequently",
+      "与": "and; with; together with",
+      "语法": "grammar",
+      "预习": "to prepare a lesson",
+      "原来": "original; former; originally",
+      "原谅": "to excuse; to forgive; to pardon",
+      "原因": "cause; origin; root cause",
+      "远离": "to be far from; to keep away from",
+      "院长": "the head of an institution whose name ends in…",
+      "院子": "courtyard; garden; yard",
+      "约": "to make an appointment; to invite; about; approximately",
+      "约会": "appointment; engagement; date",
+      "月饼": "mooncake",
+      "阅读": "to read; reading",
+      "月份": "month",
+      "云": "cloud",
+      "允许": "to permit; to allow",
+      "杂志": "magazine",
+      "再次": "one more time; again; one more",
+      "再说": "to say again; to put off a discussion until later; moreover",
+      "暂时": "temporary; provisional; for the time being",
+      "暂停": "to suspend; time-out (e.g. in sports); stoppage",
+      "早餐": "breakfast",
+      "早晨": "early morning",
+      "责任": "responsibility; blame; duty",
+      "增加": "to raise; to increase",
+      "增长": "to grow; to increase",
+      "招聘": "to invite applications for a job; to recruit",
+      "着火": "to catch fire",
+      "者": "(suffix) one who ...; -er",
+      "真正": "genuine; real; true",
+      "整": "whole; complete; exactly; to put in order",
+      "整个": "whole; entire; total",
+      "整理": "to arrange; to tidy up; to sort out",
+      "证": "certificate; proof; to prove",
+      "正常": "regular; normal; ordinary",
+      "正好": "just (in time); just right; just enough",
+      "证件": "certificate; papers; credentials",
+      "证明": "proof; certificate; identification",
+      "正确": "correct; sound; right",
+      "正式": "formal; official",
+      "之": "(literary possessive particle, like 的); him; her; it",
+      "支持": "to be in favor of; to support; to back",
+      "支付": "to pay (money)",
+      "之后": "after; behind; afterwards",
+      "之间": "(after a noun) between; among; amid",
+      "之前": "before; prior to; ago",
+      "知识": "knowledge; intellectual",
+      "之中": "inside; among; in the midst of (doing something)",
+      "值": "to be worth; value; to be on duty",
+      "值得": "to be worth; to deserve",
+      "直接": "direct (opposite: indirect 间接); immediate; straightforward",
+      "植物": "plant; vegetation",
+      "职业": "occupation; profession; vocation",
+      "指": "finger; to point at or to; to indicate or refer to",
+      "指出": "to indicate; to point out",
+      "只好": "to have no other option but to ...; to have to",
+      "纸巾": "paper towel; napkin; facial tissue",
+      "质量": "quality; (physics) mass",
+      "至少": "at least; (to say the) least",
+      "中餐": "lunch; Chinese meal; Chinese food",
+      "中年": "middle age",
+      "重点": "important point; main point; focus",
+      "重视": "to attach importance to something; to value",
+      "周围": "environs; surroundings; periphery",
+      "主意": "plan; idea; decision",
+      "祝": "to wish; to express good wishes",
+      "祝贺": "to congratulate; congratulations",
+      "著名": "famous; noted; well-known",
+      "专门": "specialist; specialized; customized",
+      "专业": "specialty; specialized field",
+      "转": "to turn; to change; to transfer; to forward | to revolve; to rotate",
+      "转发": "to transmit; to forward; to pass on",
+      "转机": "(to take) a turn for the better; to change planes",
+      "赚": "to earn; to make a profit",
+      "装": "to install; to pack; to load; to pretend",
+      "准": "accurate; standard; to allow",
+      "准确": "accurate; exact; precise",
+      "准时": "on time; punctual; on schedule",
+      "资料": "material; resources; data",
+      "仔细": "careful; attentive; cautious",
+      "自": "self; oneself; from",
+      "自然": "nature; natural; naturally",
+      "自习": "to study outside of class time (reviewing…",
+      "自信": "to have confidence in oneself; self-confidence",
+      "自学": "self-study; to study on one's own",
+      "总结": "to sum up; to conclude; summary",
+      "租": "to hire; to rent; to charter",
+      "组": "group; team; to form",
+      "最终": "final; ultimate",
+      "尊重": "to esteem; to respect; to honor",
+      "左右": "left and right; nearby; approximately",
+      "座": "seat; classifier for buildings, mountains, bridges",
+      "做法": "way of handling something; method for making; work method",
+      "作家": "author",
+      "做梦": "to dream; to have a dream; fantasy",
+      "作品": "work (of art); opus",
+      "作为": "as; in the capacity of; to regard as",
+      "座位": "seat",
+      "作文": "to write an essay; composition (student essay)",
+      "作用": "to act on; to affect; action",
+      "作者": "author; writer"
+    };
+
+    // Part-of-speech abbreviations -> English labels
+    const POS_EN = {
+      "n.": "Noun", "v.": "Verb", "adj.": "Adjective", "adv.": "Adverb", "mw.": "Measure word",
+      "pron.": "Pronoun", "conj.": "Conjunction", "prep.": "Preposition", "num.": "Numeral",
+      "part.": "Particle", "suf.": "Suffix", "pref.": "Prefix", "phr.": "Phrase", "interj.": "Interjection"
+    };
+    function posToEnglish(posTh) {
+      if (posTh === "อักษรรากศัพท์ (Root)") return "Root character";
+      const m = /\(([^()]*)\)\s*$/.exec(posTh || "");
+      if (!m) return posTh;
+      const labels = m[1].split("/").map(a => POS_EN[a.trim()] || a.trim());
+      return `${labels.join(" / ")} (${m[1]})`;
+    }
+
+    // Tone-insensitive pinyin key: "diàn huà" -> "dianhua", "nǚ" -> "nv" (also matches "nu")
+    function plainPinyin(str) {
+      return (str || "").toLowerCase()
+        .replace(/ü/g, "v")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[\s'’·\-\/]/g, "")
+        .replace(/[0-9]/g, "");
+    }
+
+    // =========================================================================
+    // UI LANGUAGE (TH / EN)
+    // =========================================================================
+    const I18N = {
+      th: {
+        all: "ทั้งหมด", modeHubs: "หมวดผสมคำ", modeList: "ตารางรวม",
+        pinyinTitle: "เปิดหรือปิดการแสดงพินอินทั้งหน้าเว็บ", pinyinOn: "พินอิน: เปิด", pinyinOff: "พินอิน: ปิด",
+        langBtn: "ภาษา: ไทย", installTitle: "ติดตั้งเป็นแอปพลิเคชันลงบนเครื่อง", install: "ติดตั้งแอป",
+        mdTitle: "ดาวน์โหลดไฟล์รวม .md", mdBtn: "รวม .md", zipTitle: "ดาวน์โหลดแยกไฟล์ .md สำหรับ Obsidian", zipBtn: "แยก .zip", zipBusy: "กำลังสร้าง...",
+        searchPh: "ค้นหาจีน, พินอิน, ความหมายไทย...", pillHubs: "รากศัพท์", pillSingle: "คำเดี่ยว", pillCompound: "คำผสม", links: "คำผสม",
+        scopeSmart: "สมดุล (เสถียร)", scopeSmartTitle: "แสดงรากศัพท์หลักและคำผสมยอดนิยมให้กราฟเสถียร",
+        scopeHubs: "เฉพาะรากศัพท์", scopeHubsTitle: "แสดงเฉพาะอักษรรากศัพท์และเส้นเชื่อมโยง",
+        scopeLocal: "รอบคำที่เลือก", scopeLocalTitle: "ซูมดูเฉพาะเครือข่ายของคำที่กำลังเลือก",
+        scopeAllTitle: "แสดงทั้งหมดในระดับ HSK ที่เปิดอยู่",
+        zoomIn: "ซูมเข้า", zoomOut: "ซูมออก", reheat: "จัดระเบียบใหม่", reheatTitle: "จัดระเบียบโหนดใหม่", resetView: "รีเซ็ตมุมมอง",
+        hubsTitle: "หมวดผสมคำตามตัวอักษร (รากศัพท์)", sortCount: "จำนวนคำผสม (มาก → น้อย)", sortPinyin: "พินอิน (A → Z)",
+        listTitle: "รายการคำศัพท์ที่เปิดใช้งาน", thLevel: "ระดับ", thHanzi: "อักษรจีน", thRoots: "รากศัพท์",
+        hanzi: "ตัวอักษรจีน", pinyin: "พินอิน", pos: "ชนิดของคำ", meaning: "ความหมายภาษาไทย",
+        copyMd: "คัดลอก .md", peek: "เฉลย", network: "เครือข่ายอักษรจีน", components: "อักษรประกอบ",
+        zoomThis: "ซูมดูกราฟนี้ →", viewMd: "ดูโค้ด Markdown",
+        words: n => `${n} คำ`, items: n => `${n} รายการ`, nodes: (n, l) => `${n} โหนด · ${l} เส้น`,
+        showingOf: (a, b) => `แสดง ${a} จาก ${b} รายการ — พิมพ์ค้นหาเพื่อกรองเพิ่มเติม`,
+        tableCap: (a, b) => `แสดง ${a} จาก ${b} คำ — พิมพ์ค้นหาหรือเลือกระดับ HSK เพื่อกรองเพิ่มเติม`,
+        metaVirtual: "รากศัพท์ร่วม", metaSingle: "คำเดี่ยว / รากศัพท์", metaCompound: "คำผสม",
+        relFromChar: h => `คำผสมจากตัว "${h}" (ในระดับที่เปิด)`, relShared: "คำที่ใช้อักษรร่วมกัน",
+        noRelated: "ไม่มีคำผสมอื่นในระดับ HSK ที่เปิดอยู่",
+        hubsCount: n => `รากศัพท์ที่มีคำผสม ${n} หมวด (จากระดับ HSK ที่เปิดอยู่)`,
+        hubCompounds: n => `· ${n} คำผสม`, viewInGraph: "ดูในกราฟ",
+        needOneLevel: "ต้องเปิดไว้อย่างน้อย 1 ระดับ HSK",
+        copied: h => `คัดลอก ${h}.md เรียบร้อย`, copyFail: "คัดลอกไม่สำเร็จ ลองเปิดดูโค้ด Markdown แล้วคัดลอกเอง",
+        downloaded: f => `ดาวน์โหลด ${f} สำเร็จ`, vaultDone: n => `ดาวน์โหลด Vault (${n} ไฟล์) สำเร็จ`, zipError: "เกิดข้อผิดพลาดในการสร้างไฟล์ .zip",
+        installing: "กำลังติดตั้งแอป HSK 1–4 Vault ลงเครื่อง...",
+        iosInstall: "สำหรับ iPhone/iPad: กดปุ่ม 'แชร์' (Share) ด้านล่าง แล้วเลือก 'เพิ่มไปยังหน้าจอโฮม' (Add to Home Screen)",
+        langSwitched: "เปลี่ยนเป็นภาษาไทยแล้ว",
+        virtualMeaning: "อักษรรากศัพท์ร่วม",
+        mdLinkSingle: "คำผสมที่เกิดจากตัวอักษรนี้", mdLinkShared: "คำที่ใช้อักษรร่วมกัน",
+        mdSection: "การเชื่อมโยงอักษรจีน", mdComponents: "อักษรประกอบ",
+        mdTitle2: lvl => `คลังคำศัพท์ HSK 3.0 (ระดับ ${lvl})`, mdTopHubs: "หมวดรากศัพท์ยอดนิยม",
+        fileTag: "Thai", homeFile: "_หน้าหลัก_HSK_Vault.md"
+      },
+      en: {
+        all: "All", modeHubs: "Char Hubs", modeList: "Table",
+        pinyinTitle: "Show or hide Pinyin across the whole page", pinyinOn: "Pinyin: ON", pinyinOff: "Pinyin: OFF",
+        langBtn: "Lang: EN", installTitle: "Install as an app on this device", install: "Install app",
+        mdTitle: "Download one combined .md file", mdBtn: "All .md", zipTitle: "Download separate .md notes for Obsidian", zipBtn: "Split .zip", zipBusy: "Building...",
+        searchPh: "Search Chinese, pinyin, English...", pillHubs: "Roots", pillSingle: "Single", pillCompound: "Compound", links: "Links",
+        scopeSmart: "Balanced", scopeSmartTitle: "Show the main root characters and popular compounds for a stable graph",
+        scopeHubs: "Roots only", scopeHubsTitle: "Show only root characters and their links",
+        scopeLocal: "Around selected", scopeLocalTitle: "Zoom into the network of the selected word",
+        scopeAllTitle: "Show everything in the active HSK levels",
+        zoomIn: "Zoom in", zoomOut: "Zoom out", reheat: "Re-layout", reheatTitle: "Re-arrange the nodes", resetView: "Reset view",
+        hubsTitle: "Compound words by character (roots)", sortCount: "Compound count (high → low)", sortPinyin: "Pinyin (A → Z)",
+        listTitle: "Active vocabulary", thLevel: "Level", thHanzi: "Chinese", thRoots: "Characters",
+        hanzi: "Chinese characters", pinyin: "Pinyin", pos: "Part of speech", meaning: "English meaning",
+        copyMd: "Copy .md", peek: "Reveal", network: "Character network", components: "Component characters",
+        zoomThis: "Zoom graph here →", viewMd: "View Markdown source",
+        words: n => `${n} words`, items: n => `${n} items`, nodes: (n, l) => `${n} nodes · ${l} links`,
+        showingOf: (a, b) => `Showing ${a} of ${b} items — type to filter further`,
+        tableCap: (a, b) => `Showing ${a} of ${b} words — search or pick HSK levels to filter further`,
+        metaVirtual: "Shared root", metaSingle: "Single / root", metaCompound: "Compound",
+        relFromChar: h => `Compounds built on "${h}" (active levels)`, relShared: "Words sharing a character",
+        noRelated: "No other compounds in the active HSK levels",
+        hubsCount: n => `${n} root characters with compounds (in active HSK levels)`,
+        hubCompounds: n => `· ${n} compounds`, viewInGraph: "View in graph",
+        needOneLevel: "Keep at least one HSK level on",
+        copied: h => `Copied ${h}.md`, copyFail: "Couldn't copy — open the Markdown source and copy it manually",
+        downloaded: f => `Downloaded ${f}`, vaultDone: n => `Downloaded vault (${n} files)`, zipError: "Something went wrong while building the .zip",
+        installing: "Installing HSK 1–4 Vault...",
+        iosInstall: "On iPhone/iPad: tap 'Share' below, then 'Add to Home Screen'",
+        langSwitched: "Switched to English",
+        virtualMeaning: "Shared root character",
+        mdLinkSingle: "Compounds built on this character", mdLinkShared: "Words sharing a character",
+        mdSection: "Character links", mdComponents: "Components",
+        mdTitle2: lvl => `HSK 3.0 Vocabulary (Levels ${lvl})`, mdTopHubs: "Top root characters",
+        fileTag: "English", homeFile: "_Home_HSK_Vault.md"
+      }
+    };
+
+    let lang = "th";
+    try {
+      const saved = localStorage.getItem("hsk-vault-lang");
+      if (saved === "en" || saved === "th") lang = saved;
+    } catch (e) {}
+
+    function t(key, ...args) {
+      const v = (I18N[lang] && I18N[lang][key] !== undefined) ? I18N[lang][key] : I18N.th[key];
+      return typeof v === "function" ? v(...args) : v;
+    }
+    function meaningOf(w) {
+      return lang === "en" ? (w.en || w.thai) : w.thai;
+    }
+    function posOf(w) {
+      return lang === "en" ? posToEnglish(w.pos) : w.pos;
+    }
+
+    function applyStaticI18n() {
+      document.documentElement.lang = lang;
+      document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+      document.querySelectorAll("[data-i18n-title]").forEach(el => { el.title = t(el.dataset.i18nTitle); });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+      const langBtn = document.getElementById("btn-lang");
+      if (langBtn) langBtn.textContent = t("langBtn");
+      const zipBtn = document.getElementById("btn-zip");
+      if (zipBtn && !zipBtn.disabled) zipBtn.textContent = t("zipBtn");
+      updatePinyinButtons();
+    }
+
+    function toggleLanguage() {
+      lang = lang === "th" ? "en" : "th";
+      try { localStorage.setItem("hsk-vault-lang", lang); } catch (e) {}
+      applyStaticI18n();
+      refreshAllViews();
+      showToast(t("langSwitched"));
+    }
+
     // Level Color Configuration: HSK 1 = Red, HSK 2 = Yellow, HSK 3 = Orange, HSK 4 = Green
     const LEVEL_STYLES = {
       1: { hex: "#f87171", badge: "bg-red-500/15 text-red-300 border-red-400/25", pillActive: "bg-red-500/15 text-red-200 border-red-400/50" },
@@ -2475,6 +4603,8 @@
           pinyin,
           pos,
           thai,
+          en: EN_DEFS[hanzi] || "",
+          pyPlain: plainPinyin(pinyin),
           levels: [lvl],
           primaryLevel: lvl,
           chars: Array.from(hanzi),
@@ -2522,6 +4652,8 @@
           pinyin: inferredPinyin,
           pos: "อักษรรากศัพท์ (Root)",
           thai: `อักษรรากศัพท์ร่วม`,
+          en: "Shared root character",
+          pyPlain: plainPinyin(inferredPinyin),
           levels: allChildLevels,
           primaryLevel: allChildLevels[0],
           chars: [ch],
@@ -2553,7 +4685,33 @@
     }
 
     // Dynamic Subset Builder based on currently toggled HSK Levels
+    // Cache: the dataset only depends on the active HSK levels, so rebuild it only when they change
+    let _datasetCache = { key: null, data: null };
     function getActiveDataset() {
+      const key = Array.from(activeLevels).sort((a, b) => a - b).join(",");
+      if (_datasetCache.key === key && _datasetCache.data) return _datasetCache.data;
+      const data = buildActiveDataset();
+      _datasetCache = { key, data };
+      return data;
+    }
+
+    // Shared search matcher: Chinese, Thai, English, and tone-insensitive pinyin ("dianhua" finds "diàn huà")
+    function matchesQuery(w, query) {
+      if (!query) return true;
+      if (w.hanzi.includes(query)) return true;
+      if (w.pinyin.toLowerCase().includes(query)) return true;
+      if (w.thai.toLowerCase().includes(query)) return true;
+      if (w.en && w.en.toLowerCase().includes(query)) return true;
+      const qPlain = plainPinyin(query);
+      if (qPlain && /^[a-z]+$/.test(qPlain)) {
+        const py = w.pyPlain || "";
+        if (py.includes(qPlain)) return true;
+        if (qPlain.includes("u") && py.includes(qPlain.replace(/u/g, "v"))) return true;
+      }
+      return false;
+    }
+
+    function buildActiveDataset() {
       const activeWords = [];
       const activeMap = new Map();
 
@@ -2591,6 +4749,9 @@
             wordList.flatMap(w => activeMap.get(w).activeLevels)
           )).sort((a, b) => a - b);
 
+          // A character that is a real word only in an INACTIVE level (e.g. 包 = HSK 2 while only HSK 1 is on)
+          // must not count as an active word or carry a level badge it doesn't have: treat it as a shared root,
+          // but keep its real pinyin and meaning because they are still useful.
           const vCopy = {
             ...(vBase || {
               id: ch,
@@ -2599,12 +4760,15 @@
               pinyin: "—",
               pos: "อักษรรากศัพท์ (Root)",
               thai: "อักษรรากศัพท์ร่วม",
+              en: "Shared root character",
+              pyPlain: "",
               levels: childLevels,
               primaryLevel: childLevels[0],
               chars: [ch],
               isSingle: true,
               isVirtualRoot: true
             }),
+            isVirtualRoot: true,
             activeLevels: childLevels,
             activePrimaryLevel: childLevels[0],
             neighbors: [],
@@ -2673,7 +4837,7 @@
     function toggleHskLevel(lvl) {
       if (activeLevels.has(lvl)) {
         if (activeLevels.size === 1) {
-          showToast("ต้องเปิดไว้อย่างน้อย 1 ระดับ HSK");
+          showToast(t("needOneLevel"));
           return;
         }
         activeLevels.delete(lvl);
@@ -2697,16 +4861,16 @@
       const charWikiLinks = wordObj.chars.map(c => `[[${c}]]`).join(" ");
       const compounds = wordObj.isSingle ? wordObj.compoundWords : wordObj.neighbors;
       const relatedWikiLinks = compounds.map(n => `[[${n}]]`).join(" ");
-      const linkLabel = wordObj.isSingle ? "คำผสมที่เกิดจากตัวอักษรนี้" : "คำที่ใช้อักษรร่วมกัน";
+      const linkLabel = wordObj.isSingle ? t("mdLinkSingle") : t("mdLinkShared");
       return `# ${wordObj.hanzi}
 
-- **ตัวอักษรจีน**: ${wordObj.hanzi}
-- **พินอิน**: ${wordObj.pinyin}
-- **ชนิดของคำ**: ${wordObj.pos}
-- **ความหมายภาษาไทย**: ${wordObj.thai}
+- **${t("hanzi")}**: ${wordObj.hanzi}
+- **${t("pinyin")}**: ${wordObj.pinyin}
+- **${t("pos")}**: ${posOf(wordObj)}
+- **${t("meaning")}**: ${meaningOf(wordObj)}
 
-## การเชื่อมโยงอักษรจีน
-- อักษรประกอบ: ${charWikiLinks}
+## ${t("mdSection")}
+- ${t("mdComponents")}: ${charWikiLinks}
 ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
 `;
     }
@@ -2714,7 +4878,7 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
     // =========================================================================
     // RIGHT NOTE INSPECTOR (STRICTLY 4 FIELDS + COMPOUNDS WITH HSK BADGES)
     // =========================================================================
-    function selectWord(hanzi, focusGraph = true) {
+    function selectWord(hanzi, focusGraph = true, skipGraphRender = false) {
       const dataset = getActiveDataset();
       const w = dataset.activeMap.get(hanzi) || dataset.activeWords[0];
       if (!w) return;
@@ -2724,7 +4888,7 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
       document.getElementById("note-filename").textContent = `${w.hanzi}.md`;
       document.getElementById("note-level-badges").innerHTML = renderLevelBadgesHTML(w.activeLevels || w.levels);
       document.getElementById("note-hanzi").textContent = w.hanzi;
-      document.getElementById("note-meta").textContent = w.isVirtualRoot ? "รากศัพท์ร่วม" : (w.isSingle ? "คำเดี่ยว / รากศัพท์" : "คำผสม");
+      document.getElementById("note-meta").textContent = w.isVirtualRoot ? t("metaVirtual") : (w.isSingle ? t("metaSingle") : t("metaCompound"));
 
       document.getElementById("field-hanzi").textContent = w.hanzi;
       const pinyinEl = document.getElementById("field-pinyin");
@@ -2739,8 +4903,8 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
         pinyinEl.className = "text-sm font-mono text-zinc-600 tracking-widest";
         peekBtn.classList.remove("hidden");
       }
-      document.getElementById("field-pos").textContent = w.pos;
-      document.getElementById("field-thai").textContent = w.thai;
+      document.getElementById("field-pos").textContent = posOf(w);
+      document.getElementById("field-thai").textContent = meaningOf(w);
 
       // Component Characters
       const compContainer = document.getElementById("component-links");
@@ -2768,13 +4932,11 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
       relContainer.innerHTML = "";
 
       const listToShow = w.isSingle ? w.compoundWords : w.neighbors;
-      relTitle.textContent = w.isSingle
-        ? `คำผสมจากตัว "${w.hanzi}" (ในระดับที่เปิด)`
-        : `คำที่ใช้อักษรร่วมกัน`;
-      document.getElementById("link-count-badge").textContent = `${listToShow.length} คำ`;
+      relTitle.textContent = w.isSingle ? t("relFromChar", w.hanzi) : t("relShared");
+      document.getElementById("link-count-badge").textContent = t("words", listToShow.length);
 
       if (listToShow.length === 0) {
-        relContainer.innerHTML = `<span class="text-xs text-zinc-600">ไม่มีคำผสมอื่นในระดับ HSK ที่เปิดอยู่</span>`;
+        relContainer.innerHTML = `<span class="text-xs text-zinc-600">${t("noRelated")}</span>`;
       } else {
         listToShow.forEach(peerId => {
           const peerObj = dataset.activeMap.get(peerId);
@@ -2788,7 +4950,7 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
                 <span class="hanzi font-medium text-sm text-zinc-100">${peerObj.hanzi}</span>
                 ${showPinyin ? `<span class="text-[11px] text-zinc-400">${peerObj.pinyin}</span>` : ''}
               </div>
-              <p class="text-[11px] text-zinc-400 truncate mt-0.5">${peerObj.thai}</p>
+              <p class="text-[11px] text-zinc-400 truncate mt-0.5">${meaningOf(peerObj)}</p>
             </div>
             <div class="flex items-center gap-1 shrink-0">${badges}</div>
           `;
@@ -2804,7 +4966,9 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
         el.classList.toggle("bg-white/[0.06]", el.dataset.id === w.hanzi);
       });
 
-      if (graphScope === "LOCAL" && currentView === "graph") {
+      if (skipGraphRender) {
+        // Caller already rendered the graph for this selection
+      } else if (graphScope === "LOCAL" && currentView === "graph") {
         renderGraph(dataset);
       } else if (focusGraph && currentView === "graph") {
         highlightGraphNode(w.hanzi, dataset);
@@ -2868,11 +5032,7 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
       }
 
       if (query) {
-        list = list.filter(w =>
-          w.hanzi.includes(query) ||
-          w.pinyin.toLowerCase().includes(query) ||
-          w.thai.toLowerCase().includes(query)
-        );
+        list = list.filter(w => matchesQuery(w, query));
       }
 
       if (sidebarCategory === "HUBS") {
@@ -2884,7 +5044,7 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
 
     function renderSidebar(words) {
       const container = document.getElementById("word-list-sidebar");
-      document.getElementById("sidebar-count").textContent = `${words.length.toLocaleString()} รายการ`;
+      document.getElementById("sidebar-count").textContent = t("items", words.length.toLocaleString());
 
       const fragment = document.createDocumentFragment();
       // Render up to 600 items smoothly in DOM (search filters down instantly)
@@ -2908,7 +5068,7 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
               ${showPinyin ? `<span class="text-[11px] text-zinc-500">${w.pinyin}</span>` : ''}
               ${badges}
             </div>
-            <p class="text-[11px] text-zinc-400 truncate mt-0.5">${w.thai}</p>
+            <p class="text-[11px] text-zinc-400 truncate mt-0.5">${meaningOf(w)}</p>
           </div>
           <span class="text-[10px] font-mono text-zinc-500 shrink-0">${count > 0 ? count : ''}</span>
         `;
@@ -2921,7 +5081,7 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
       if (words.length > 600) {
         const more = document.createElement("div");
         more.className = "px-3.5 py-2.5 text-[11px] text-zinc-500 text-center";
-        more.textContent = `แสดง 600 จาก ${words.length.toLocaleString()} รายการ — พิมพ์ค้นหาเพื่อกรองเพิ่มเติม`;
+        more.textContent = t("showingOf", 600, words.length.toLocaleString());
         container.appendChild(more);
       }
     }
@@ -2934,12 +5094,10 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
       let hubs = [...dataset.rootHubs];
       if (query) {
         hubs = hubs.filter(h =>
-          h.hanzi.includes(query) ||
-          h.pinyin.toLowerCase().includes(query) ||
-          h.thai.toLowerCase().includes(query) ||
+          matchesQuery(h, query) ||
           h.compoundWords.some(cw => {
             const cObj = dataset.activeMap.get(cw);
-            return cObj && (cObj.hanzi.includes(query) || cObj.thai.toLowerCase().includes(query) || cObj.pinyin.toLowerCase().includes(query));
+            return cObj && matchesQuery(cObj, query);
           })
         );
       }
@@ -2950,7 +5108,7 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
         hubs.sort((a, b) => a.pinyin.localeCompare(b.pinyin));
       }
 
-      document.getElementById("hubs-count-label").textContent = `รากศัพท์ที่มีคำผสม ${hubs.length} หมวด (จากระดับ HSK ที่เปิดอยู่)`;
+      document.getElementById("hubs-count-label").textContent = t("hubsCount", hubs.length);
 
       const grid = document.getElementById("hubs-grid");
       grid.innerHTML = "";
@@ -2980,7 +5138,7 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
                 </div>
                 <div class="flex items-center gap-0.5">${cwBadges}</div>
               </div>
-              <span class="text-[11px] text-zinc-400 truncate max-w-[205px]">${cwObj.thai}</span>
+              <span class="text-[11px] text-zinc-400 truncate max-w-[205px]">${meaningOf(cwObj)}</span>
             </button>
           `;
         }).join("");
@@ -2995,13 +5153,13 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
                 <div class="flex items-center gap-1.5 flex-wrap">
                   ${showPinyin ? `<span class="text-xs font-medium text-zinc-200">${hub.pinyin}</span>` : ''}
                   ${hubBadges}
-                  <span class="text-[10px] font-mono text-zinc-500">· ${hub.compoundWords.length} คำผสม</span>
+                  <span class="text-[10px] font-mono text-zinc-500">${t("hubCompounds", hub.compoundWords.length)}</span>
                 </div>
-                <p class="text-xs text-zinc-400 mt-0.5">${hub.thai}</p>
+                <p class="text-xs text-zinc-400 mt-0.5">${meaningOf(hub)}</p>
               </div>
             </div>
             <button onclick="openHubInGraph('${hub.hanzi}')" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] text-zinc-300 border border-white/[0.07] transition shrink-0">
-              ดูในกราฟ
+              ${t("viewInGraph")}
             </button>
           </div>
           <div class="flex flex-wrap gap-1.5">
@@ -3022,7 +5180,7 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
     }
 
     function renderTableView(words) {
-      document.getElementById("table-count-label").textContent = `${words.length.toLocaleString()} คำ`;
+      document.getElementById("table-count-label").textContent = t("words", words.length.toLocaleString());
       const thPinyin = document.getElementById("th-pinyin");
       if (thPinyin) thPinyin.classList.toggle("hidden", !showPinyin);
 
@@ -3042,12 +5200,20 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
           <td class="py-2.5 px-4 whitespace-nowrap"><div class="flex items-center gap-1">${badges}</div></td>
           <td class="py-2.5 px-4 hanzi text-sm font-medium text-zinc-100 whitespace-nowrap">${w.hanzi}</td>
           ${showPinyin ? `<td class="py-2.5 px-4 text-zinc-400 whitespace-nowrap">${w.pinyin}</td>` : ''}
-          <td class="py-2.5 px-4 text-[11px] text-zinc-500 whitespace-nowrap">${w.pos}</td>
-          <td class="py-2.5 px-4 text-zinc-200">${w.thai}</td>
+          <td class="py-2.5 px-4 text-[11px] text-zinc-500 whitespace-nowrap">${posOf(w)}</td>
+          <td class="py-2.5 px-4 text-zinc-200">${meaningOf(w)}</td>
           <td class="py-2.5 px-4 whitespace-nowrap">${linksHtml}</td>
         `;
         fragment.appendChild(tr);
       });
+
+      // Tell the user when the table is capped (it used to cut off at 500 rows silently)
+      if (words.length > 500) {
+        const tr = document.createElement("tr");
+        const colCount = showPinyin ? 6 : 5;
+        tr.innerHTML = `<td colspan="${colCount}" class="py-2.5 px-4 text-[11px] text-zinc-500 text-center">${t("tableCap", 500, words.length.toLocaleString())}</td>`;
+        fragment.appendChild(tr);
+      }
 
       tbody.appendChild(fragment);
     }
@@ -3074,26 +5240,28 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
 
     function toggleGlobalPinyin() {
       showPinyin = !showPinyin;
+      updatePinyinButtons();
+      // Refresh all active panels so Pinyin toggles cleanly everywhere
+      refreshAllViews();
+    }
 
+    function updatePinyinButtons() {
       const topBtn = document.getElementById("btn-top-pinyin");
       const graphBtn = document.getElementById("btn-toggle-pinyin");
 
       if (topBtn) {
-        topBtn.textContent = showPinyin ? "พินอิน: เปิด" : "พินอิน: ปิด";
+        topBtn.textContent = showPinyin ? t("pinyinOn") : t("pinyinOff");
         topBtn.className = showPinyin
           ? "px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/[0.1] hover:bg-white/[0.16] text-zinc-100 border border-white/[0.1] transition"
           : "px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-transparent hover:bg-white/[0.05] text-zinc-400 border border-white/[0.08] transition";
       }
 
       if (graphBtn) {
-        graphBtn.textContent = showPinyin ? "พินอิน: เปิด" : "พินอิน: ปิด";
+        graphBtn.textContent = showPinyin ? t("pinyinOn") : t("pinyinOff");
         graphBtn.className = showPinyin
           ? "px-2.5 py-1 rounded-full text-[11px] text-zinc-100 bg-white/[0.1] hover:bg-white/[0.16] transition"
           : "px-2.5 py-1 rounded-full text-[11px] text-zinc-400 hover:bg-white/[0.08] transition";
       }
-
-      // Refresh all active panels so Pinyin toggles cleanly everywhere
-      refreshAllViews();
     }
 
     function getGraphSubgraph(dataset) {
@@ -3102,11 +5270,7 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
 
       // If user typed a search query, center graph around matching nodes + their direct neighbors
       if (query) {
-        const directMatches = dataset.activeWords.filter(w =>
-          w.hanzi.includes(query) ||
-          w.pinyin.toLowerCase().includes(query) ||
-          w.thai.toLowerCase().includes(query)
-        );
+        const directMatches = dataset.activeWords.filter(w => matchesQuery(w, query));
         const idSet = new Set();
         directMatches.slice(0, 40).forEach(m => {
           idSet.add(m.hanzi);
@@ -3190,7 +5354,7 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
       return { nodes, links: subLinks };
     }
 
-    function renderGraph(dataset = getActiveDataset()) {
+    function renderGraph(dataset = getActiveDataset(), keepTransform = null) {
       const container = document.getElementById("graph-container");
       container.innerHTML = "";
 
@@ -3198,7 +5362,7 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
       const height = container.clientHeight || 600;
       const { nodes, links } = getGraphSubgraph(dataset);
 
-      document.getElementById("graph-stats").textContent = `${nodes.length} โหนด · ${links.length} เส้น`;
+      document.getElementById("graph-stats").textContent = t("nodes", nodes.length, links.length);
 
       const svg = d3.select("#graph-container")
         .append("svg")
@@ -3228,6 +5392,9 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
         });
 
       svg.call(zoomBehavior);
+      if (keepTransform) {
+        svg.call(zoomBehavior.transform, keepTransform);
+      }
 
       // Adaptive Physics for Rock-Solid Stability
       const nCount = nodes.length;
@@ -3439,7 +5606,13 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
     function refreshAllViews() {
       const dataset = getActiveDataset();
       const sortedLvls = Array.from(activeLevels).sort((a, b) => a - b).join(",");
-      document.getElementById("active-count-badge").textContent = `HSK ${sortedLvls} · ${dataset.realCount.toLocaleString()} คำ`;
+      document.getElementById("active-count-badge").textContent = `HSK ${sortedLvls} · ${t("words", dataset.realCount.toLocaleString())}`;
+
+      // Ensure selected word stays valid in current active levels BEFORE rendering,
+      // so the graph is drawn once with the right selection (previously drawn twice)
+      if (!dataset.activeMap.has(selectedWordId) && dataset.activeWords.length > 0) {
+        selectedWordId = dataset.activeWords[0].hanzi;
+      }
 
       const filtered = getFilteredWords(dataset);
       renderSidebar(filtered);
@@ -3448,12 +5621,7 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
       if (currentView === "hubs") renderHubsView(dataset);
       if (currentView === "list") renderTableView(filtered);
 
-      // Ensure selected word stays valid in current active levels
-      if (!dataset.activeMap.has(selectedWordId) && dataset.activeWords.length > 0) {
-        selectWord(dataset.activeWords[0].hanzi, false);
-      } else {
-        selectWord(selectedWordId, false);
-      }
+      selectWord(selectedWordId, false, true);
     }
 
     // =========================================================================
@@ -3472,23 +5640,37 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
       const w = dataset.activeMap.get(selectedWordId) || dataset.activeWords[0];
       if (!w) return;
       const md = generateNoteMarkdown(w);
-      const ta = document.createElement("textarea");
-      ta.value = md;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      document.body.removeChild(ta);
-      if (typeof window.trackHskExport === "function") {
-        window.trackHskExport("copy_md", w.activeLevels || w.levels, 1);
+      const done = () => {
+        if (typeof window.trackHskExport === "function") {
+          window.trackHskExport("copy_md", w.activeLevels || w.levels, 1);
+        }
+        showToast(t("copied", w.hanzi));
+      };
+      const legacyCopy = () => {
+        const ta = document.createElement("textarea");
+        ta.value = md;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        ok ? done() : showToast(t("copyFail"));
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(md).then(done).catch(legacyCopy);
+      } else {
+        legacyCopy();
       }
-      showToast(`คัดลอก ${w.hanzi}.md เรียบร้อย`);
     }
 
     function downloadCombinedMD() {
       const dataset = getActiveDataset();
       const sortedLvls = Array.from(activeLevels).sort((a, b) => a - b);
       const lvlTag = sortedLvls.join("-");
-      let content = `# คลังคำศัพท์ HSK 3.0 (ระดับ ${lvlTag})\n\n---\n\n`;
+      let content = `# ${t("mdTitle2", lvlTag)}\n\n---\n\n`;
       dataset.activeWords.forEach(w => {
         content += generateNoteMarkdown(w) + "\n---\n\n";
       });
@@ -3496,19 +5678,19 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `HSK_${lvlTag}_Vocabulary_Thai.md`;
+      const fileName = `HSK_${lvlTag}_Vocabulary_${t("fileTag")}.md`;
+      a.download = fileName;
       a.click();
       URL.revokeObjectURL(url);
       if (typeof window.trackHskExport === "function") {
         window.trackHskExport("combined_md", sortedLvls, dataset.activeWords.length);
       }
-      showToast(`ดาวน์โหลด HSK_${lvlTag}_Vocabulary_Thai.md สำเร็จ`);
+      showToast(t("downloaded", fileName));
     }
 
     async function downloadZipVault() {
       const btn = document.getElementById("btn-zip");
-      const origText = btn.textContent;
-      btn.textContent = "กำลังสร้าง...";
+      btn.textContent = t("zipBusy");
       btn.disabled = true;
 
       try {
@@ -3518,13 +5700,13 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
         const zip = new JSZip();
         const folder = zip.folder(`HSK_${lvlTag}_Obsidian_Vault`);
 
-        const hubLinks = dataset.rootHubs
+        const hubLinks = [...dataset.rootHubs]
           .sort((a, b) => b.compoundWords.length - a.compoundWords.length)
           .slice(0, 120)
-          .map(h => `- [[${h.hanzi}]] (${h.pinyin}) — ${h.thai} (${h.compoundWords.length} คำผสม)`)
+          .map(h => `- [[${h.hanzi}]] (${h.pinyin}) — ${meaningOf(h)} (${t("hubCompounds", h.compoundWords.length).replace(/^·\s*/, "")})`)
           .join("\n");
 
-        folder.file("_หน้าหลัก_HSK_Vault.md", `# คลังคำศัพท์ HSK 3.0 (ระดับ ${lvlTag})\n\n## หมวดรากศัพท์ยอดนิยม\n${hubLinks}\n`);
+        folder.file(t("homeFile"), `# ${t("mdTitle2", lvlTag)}\n\n## ${t("mdTopHubs")}\n${hubLinks}\n`);
 
         dataset.activeWords.forEach(w => {
           folder.file(`${w.hanzi}.md`, generateNoteMarkdown(w));
@@ -3540,27 +5722,37 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
         if (typeof window.trackHskExport === "function") {
           window.trackHskExport("zip_vault", sortedLvls, dataset.activeWords.length);
         }
-        showToast(`ดาวน์โหลด Vault (${dataset.activeWords.length} ไฟล์) สำเร็จ`);
+        showToast(t("vaultDone", dataset.activeWords.length));
       } catch (err) {
         console.error(err);
-        showToast("เกิดข้อผิดพลาดในการสร้างไฟล์ .zip");
+        showToast(t("zipError"));
       } finally {
-        btn.textContent = origText;
         btn.disabled = false;
+        btn.textContent = t("zipBtn");
       }
     }
 
     // =========================================================================
     // INITIALIZATION
     // =========================================================================
+    // Debounce typing so the graph isn't rebuilt on every single keystroke
+    let _searchTimer = null;
     document.getElementById("search-input").addEventListener("input", () => {
-      refreshAllViews();
+      const q = document.getElementById("search-input").value.trim();
+      document.getElementById("clear-search").classList.toggle("hidden", q.length === 0);
+      clearTimeout(_searchTimer);
+      _searchTimer = setTimeout(refreshAllViews, 180);
     });
 
     window.addEventListener("resize", () => {
       if (currentView === "graph") {
         clearTimeout(window._resizeTimer);
-        window._resizeTimer = setTimeout(() => renderGraph(getActiveDataset()), 250);
+        window._resizeTimer = setTimeout(() => {
+          // Keep the user's current zoom/pan instead of snapping back to default
+          const svgNode = svgSelection ? svgSelection.node() : null;
+          const tr = svgNode ? d3.zoomTransform(svgNode) : null;
+          renderGraph(getActiveDataset(), tr);
+        }, 250);
       }
     });
 
@@ -3595,35 +5787,11 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
       manifestLink.href = URL.createObjectURL(manifestBlob);
       document.head.appendChild(manifestLink);
 
-      // 2. ลงทะเบียน Service Worker (รองรับการใช้งานเมื่ออัปโหลดขึ้น GitHub Pages / HTTPS)
-      if ("serviceWorker" in navigator && window.location.protocol === "https:") {
-        const swCode = `
-          const CACHE_NAME = 'hsk-vault-v1';
-          self.addEventListener('install', (e) => {
-            self.skipWaiting();
-          });
-          self.addEventListener('activate', (e) => {
-            e.waitUntil(clients.claim());
-          });
-          self.addEventListener('fetch', (e) => {
-            if (e.request.method !== 'GET') return;
-            e.respondWith(
-              caches.match(e.request).then((cached) => {
-                const fetched = fetch(e.request).then((res) => {
-                  if (res && res.status === 200) {
-                    const copy = res.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
-                  }
-                  return res;
-                }).catch(() => cached);
-                return cached || fetched;
-              })
-            );
-          });
-        `;
-        const swBlob = new Blob([swCode], { type: "application/javascript" });
-        const swUrl = URL.createObjectURL(swBlob);
-        navigator.serviceWorker.register(swUrl).catch(() => {});
+      // 2. ลงทะเบียน Service Worker จากไฟล์ sw.js (เบราว์เซอร์ไม่อนุญาตให้ลงทะเบียน SW จาก blob: URL)
+      //    ทำงานเมื่อเปิดผ่าน HTTPS เช่น GitHub Pages (localhost ก็ได้สำหรับทดสอบ)
+      const isLocalhost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+      if ("serviceWorker" in navigator && (window.location.protocol === "https:" || isLocalhost)) {
+        navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker registration failed:", err));
       }
 
       // 3. ดักจับปุ่มติดตั้งแอปอัตโนมัติบน Chrome / Edge / Android
@@ -3651,17 +5819,18 @@ ${relatedWikiLinks ? `- ${linkLabel}: ${relatedWikiLinks}` : ""}
         deferredInstallPrompt.prompt();
         const { outcome } = await deferredInstallPrompt.userChoice;
         if (outcome === "accepted") {
-          showToast("กำลังติดตั้งแอป HSK 1–4 Vault ลงเครื่อง...");
+          showToast(t("installing"));
           document.getElementById("btn-install-app").classList.add("hidden");
         }
         deferredInstallPrompt = null;
       } else {
-        showToast("สำหรับ iPhone/iPad: กดปุ่ม 'แชร์' (Share) ด้านล่าง แล้วเลือก 'เพิ่มไปยังหน้าจอโฮม' (Add to Home Screen)");
+        showToast(t("iosInstall"));
       }
     }
 
     window.onload = function () {
       setupPWA();
+      applyStaticI18n();
       updateLevelToggleUI();
       refreshAllViews();
     };
