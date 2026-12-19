@@ -37,6 +37,8 @@ An interactive, Dark Minimal vocabulary explorer and knowledge graph for **HSK 3
   - Links words via shared Chinese characters (`Character-based linking`).
   - Multiple graph scopes: **Balanced (Stable)**, **Character Hubs Only**, **Local Focus**, and **All**.
   - **Pinyin Toggle (`Pinyin: ON / OFF`):** Hide Pinyin across the graph, sidebar, hubs, table, and note inspector for active recall practice.
+- **Thai / English Interface (`ภาษา: ไทย` / `Lang: EN`):** Switch the whole UI, part-of-speech labels, definitions, and Obsidian exports between Thai and English. Your choice is remembered.
+- **Smarter Search:** Search by Chinese, Thai, or English, and type pinyin without tone marks (e.g. `dianhua` finds 电话 *diàn huà*).
 - **Character Hubs View (`หมวดผสมคำ`):** Groups every root character with all compound words formed from it, tagged with color-coded `HSK 1`–`4` badges.
 - **Clean 4-Field Note Structure:** Every entry displays **Chinese Characters (ตัวอักษรจีน)**, **Pinyin (พินอิน)**, **Part of Speech (ชนิดของคำ)**, and **Thai Definition (ความหมายภาษาไทย)**.
 - **One-Click Obsidian Export:**
@@ -50,6 +52,7 @@ An interactive, Dark Minimal vocabulary explorer and knowledge graph for **HSK 3
 
 ### Project Structure
 - `index.html` — Complete standalone web application (HTML + Tailwind + D3.js + JSZip)
+- `sw.js` — Service worker for offline use when served over HTTPS (e.g. GitHub Pages)
 - `README.md` — Bilingual documentation (English / Thai)
 - `LICENSE` — MIT License
 - `.gitignore` — Standard Git ignore rules
@@ -63,6 +66,7 @@ An interactive, Dark Minimal vocabulary explorer and knowledge graph for **HSK 3
 ### Data Sources & Credits
 - **Vocabulary Standard:** Aligned with the official **HSK 3.0 (International Chinese Language Education Chinese Proficiency Grading Standards)** word lists for Levels 1–4 (300 + 200 + 500 + 1,000 entries), referenced from HanziStroke HSK 3.0 vocabulary lists.
 - **Curation & Localization:** Thai definitions, part-of-speech classifications, and character-root graph relationships were curated and structured specifically for Thai learners of Mandarin Chinese.
+- **English Definitions:** Derived from [CC-CEDICT](https://cc-cedict.org/wiki/) (© MDBG and contributors, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), shortened and edited to match this HSK list. The English definition data (`EN_DEFS` in `index.html`) is shared under CC BY-SA 4.0; the rest of the code remains MIT.
 
 If this graph explorer or Obsidian export workflow helps your Chinese study, consider giving the repository a ⭐ **Star** or opening an **Issue** with vocabulary or feature suggestions!
 
@@ -90,6 +94,8 @@ If this graph explorer or Obsidian export workflow helps your Chinese study, con
   - โยงเส้นเชื่อมคำศัพท์อัตโนมัติตามอักษรจีนที่ใช้ร่วมกัน (`Character-based`)
   - ปรับขอบเขตการแสดงผลได้ 4 โหมด: **สมดุล (เสถียร)**, **เฉพาะรากศัพท์**, **รอบคำที่เลือก**, และ **ทั้งหมด**
   - **ปุ่มปิด–เปิดพินอิน (`พินอิน: เปิด / ปิด`):** ซ่อนพินอินทั้งในวงกลมกราฟ รายการด้านซ้าย หมวดผสมคำ ตาราง และหน้าบันทึก (พร้อมปุ่มกดเฉลย) เพื่อใช้ฝึกจำตัวอักษรจีน
+- **สลับภาษาไทย / อังกฤษ (`ภาษา: ไทย` / `Lang: EN`):** เปลี่ยนทั้งหน้าเว็บ ชนิดของคำ ความหมาย และไฟล์ที่ส่งออกไป Obsidian เป็นภาษาไทยหรืออังกฤษ ระบบจำภาษาที่เลือกไว้ให้
+- **ค้นหาฉลาดขึ้น:** ค้นได้ทั้งภาษาจีน ไทย และอังกฤษ พิมพ์พินอินไม่ต้องใส่วรรณยุกต์ก็เจอ (เช่น `dianhua` เจอ 电话 *diàn huà*)
 - **หน้าหมวดผสมคำตามรากศัพท์ (`Character Hubs`):** รวมตัวอักษรรากศัพท์ทุกตัวพร้อมรายการคำผสมทั้งหมด แยกสีป้ายระดับ `HSK 1`–`4` กำกับชัดเจนในแต่ละคำ
 - **โครงสร้างโน้ต 4 หัวข้อกระชับชัดเจน:** แสดงเฉพาะ **ตัวอักษรจีน**, **พินอิน**, **ชนิดของคำ**, และ **ความหมายภาษาไทย**
 - **ส่งออกไฟล์สำหรับ Obsidian ได้ในคลิกเดียว:**
@@ -103,6 +109,7 @@ If this graph explorer or Obsidian export workflow helps your Chinese study, con
 
 ### โครงสร้างไฟล์ในโปรเจกต์
 - `index.html` — ไฟล์เว็บแอปหลัก (รวมโค้ด HTML, Tailwind CSS, D3.js และ JSZip ไว้ในไฟล์เดียว)
+- `sw.js` — Service Worker สำหรับใช้งานแบบออฟไลน์ เมื่อเปิดผ่าน HTTPS (เช่น GitHub Pages)
 - `README.md` — คู่มือโปรเจกต์สองภาษา (อังกฤษ / ไทย)
 - `LICENSE` — สัญญาอนุญาตแบบ MIT License
 - `.gitignore` — ไฟล์ตั้งค่าการละเว้นไฟล์ของ Git
@@ -116,5 +123,6 @@ If this graph explorer or Obsidian export workflow helps your Chinese study, con
 ### แหล่งที่มาของข้อมูล (Data Sources & Credits)
 - **มาตรฐานรายการคำศัพท์:** อ้างอิงรายการคำศัพท์มาตรฐาน **HSK 3.0** ระดับ 1–4 (300 + 200 + 500 + 1,000 รายการ รวม 2,000 รายการ) จากชุดข้อมูลคำศัพท์ HSK 3.0 ของ HanziStroke
 - **การเรียบเรียงและจัดโครงสร้าง:** คำแปลภาษาไทย การจำแนกชนิดของคำ และการเชื่อมโยงเครือข่ายรากศัพท์ได้รับการเรียบเรียงและจัดโครงสร้างขึ้นเพื่อผู้เรียนภาษาจีนชาวไทยโดยเฉพาะ
+- **ความหมายภาษาอังกฤษ:** อ้างอิงและปรับย่อจาก [CC-CEDICT](https://cc-cedict.org/wiki/) (© MDBG และผู้ร่วมพัฒนา, สัญญาอนุญาต [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) ข้อมูลส่วนนี้ (`EN_DEFS` ใน `index.html`) เผยแพร่ภายใต้ CC BY-SA 4.0 ส่วนโค้ดที่เหลือยังคงเป็น MIT
 
 ถ้าเว็บนี้หรือไฟล์ Export สำหรับ Obsidian ช่วยให้การเรียนภาษาจีนง่ายขึ้น ฝากกด ⭐ **Star** ให้ Repo นี้เป็นกำลังใจ หรือเปิด **Issue** แนะนำคำศัพท์และฟีเจอร์เพิ่มเติมได้เลย
